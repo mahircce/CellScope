@@ -1,0 +1,2267 @@
+<!DOCTYPE html>
+<html lang="bn" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CellScope — Interactive Mobile Tower &amp; Wireless Lab</title>
+
+  <!-- Google Fonts: Hind Siliguri (Bangla), Space Grotesk (Brand/Headings), Inter (English UI), JetBrains Mono (Telemetry) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            brand: ['"Space Grotesk"', '"Hind Siliguri"', 'sans-serif'],
+            sans: ['"Hind Siliguri"', '"Inter"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #0b1120;
+      background-image:
+        linear-gradient(rgba(6, 182, 212, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(6, 182, 212, 0.045) 1px, transparent 1px);
+      background-size: 32px 32px;
+      color: #e2e8f0;
+      font-family: 'Hind Siliguri', 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+
+    html[lang="en"] body {
+      font-family: 'Inter', 'Hind Siliguri', sans-serif;
+    }
+
+    .glass-card {
+      background: rgba(17, 24, 39, 0.78);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(6, 182, 212, 0.16);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #0b1120; }
+    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #06b6d4; }
+
+    /* Animations */
+    @keyframes pulseRing {
+      0% { transform: scale(0.85); opacity: 0.9; }
+      100% { transform: scale(2.15); opacity: 0; }
+    }
+    .hotspot-ring {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: pulseRing 2.1s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+
+    @keyframes dashFlow {
+      to { stroke-dashoffset: -40; }
+    }
+    .flow-line {
+      stroke-dasharray: 8 6;
+      animation: dashFlow 1.2s linear infinite;
+    }
+    .flow-line-fast {
+      stroke-dasharray: 6 6;
+      animation: dashFlow 0.55s linear infinite;
+    }
+
+    .tab-pane {
+      display: none;
+      animation: fadeSlide 0.25s ease-out;
+    }
+    .tab-pane.active {
+      display: block;
+    }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: #1e293b;
+      height: 6px;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #06b6d4;
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(6, 182, 212, 0.7);
+      border: 2px solid #0b1120;
+    }
+
+    .tower-part {
+      transition: filter 0.2s ease, opacity 0.2s ease;
+      cursor: pointer;
+    }
+    .tower-part:hover, .tower-part.selected {
+      filter: drop-shadow(0 0 10px rgba(6, 182, 212, 0.95));
+    }
+
+    /* Hide scrollbar on mobile nav */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== STICKY TOP HEADER ==================== -->
+  <header class="sticky top-0 z-50 glass-card border-b border-cyan-500/20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- Brand Logo: CellScope -->
+        <div class="flex items-center gap-2.5">
+          <div class="relative w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500/25 to-violet-500/25 border border-cyan-400/40 flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6 text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0" />
+            </svg>
+            <span class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
+            <span class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+          </div>
+          <div>
+            <span class="font-brand text-xl sm:text-2xl font-bold tracking-tight text-white">
+              Cell<span class="text-cyan-400">Scope</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Language Switcher Pill (বাংলা | EN) -->
+        <div class="flex items-center bg-slate-900/90 p-1 rounded-full border border-slate-700/80 order-2 lg:order-3">
+          <button id="btnLangBn" class="px-3 py-1 rounded-full text-xs font-bold transition-all bg-cyan-500 text-slate-950 shadow-sm">
+            বাংলা
+          </button>
+          <button id="btnLangEn" class="px-3 py-1 rounded-full text-xs font-bold transition-all text-slate-400 hover:text-white">
+            EN
+          </button>
+        </div>
+
+        <!-- 5 Navigation Tabs -->
+        <nav id="mainNav" class="w-full lg:w-auto flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 lg:pb-0 order-3 lg:order-2">
+          <button data-tab="tab-tower" class="nav-btn active shrink-0 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-cyan-500/20 text-cyan-300 border border-cyan-400/50">
+            <span data-i18n="nav_tower">১. টাওয়ার এক্সপ্লোরার</span>
+          </button>
+          <button data-tab="tab-cells" class="nav-btn shrink-0 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-slate-800/70 text-slate-300 border border-slate-700/60 hover:border-cyan-500/40 hover:text-white">
+            <span data-i18n="nav_cells">২. সেল ও ফ্রিকোয়েন্সি</span>
+          </button>
+          <button data-tab="tab-handover" class="nav-btn shrink-0 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-slate-800/70 text-slate-300 border border-slate-700/60 hover:border-cyan-500/40 hover:text-white">
+            <span data-i18n="nav_handover">৩. কল হ্যান্ডওভার</span>
+          </button>
+          <button data-tab="tab-pabx" class="nav-btn shrink-0 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-slate-800/70 text-slate-300 border border-slate-700/60 hover:border-cyan-500/40 hover:text-white">
+            <span data-i18n="nav_pabx">৪. PABX ও সুইচিং</span>
+          </button>
+          <button data-tab="tab-gen" class="nav-btn shrink-0 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-slate-800/70 text-slate-300 border border-slate-700/60 hover:border-cyan-500/40 hover:text-white">
+            <span data-i18n="nav_gen">৫. 1G–5G ও ফেডিং</span>
+          </button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== COMPACT HERO BANNER ==================== -->
+  <section class="max-w-7xl w-full mx-auto px-4 sm:px-6 pt-5 pb-2">
+    <div class="glass-card rounded-2xl p-4 sm:p-5 border-cyan-500/25 bg-gradient-to-r from-slate-900/90 via-slate-900/70 to-cyan-950/40 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div>
+        <h1 class="text-lg sm:text-2xl font-bold text-white leading-snug" data-i18n="hero_title">
+          মোবাইল নেটওয়ার্ক কিভাবে কাজ করে — হাতে-কলমে দেখুন ও জানুন
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-300 mt-1 max-w-3xl" data-i18n="hero_subtitle">
+          মোবাইল টাওয়ারের প্রতিটি অংশ, হেক্সাগোনাল সেলুলার গ্রিড, চলন্ত অবস্থায় কল হ্যান্ডওভার, অফিসের PABX ফোন সিস্টেম এবং ওয়্যারলেস সিগন্যাল প্রোপাগেশন ইন্টারেক্টিভ সিমুলেশনের মাধ্যমে সহজেই এক্সপ্লোর করুন।
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-2 shrink-0 font-mono text-[11px]">
+        <span class="px-2.5 py-1 rounded-lg bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">RF &amp; BTS</span>
+        <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Hex Cells</span>
+        <span class="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30">Handover</span>
+        <span class="px-2.5 py-1 rounded-lg bg-violet-500/15 text-violet-300 border border-violet-500/30">PABX / Core</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5">
+
+    <!-- ================================================================ -->
+    <!-- TAB 1: TOWER EXPLORER -->
+    <!-- ================================================================ -->
+    <section id="tab-tower" class="tab-pane active space-y-5">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 glass-card rounded-2xl p-4">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse"></span>
+            <span data-i18n="t1_title">টাওয়ার এক্সপ্লোরার — প্রতিটি অংশ ক্লিক করে দেখুন</span>
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-300 mt-0.5" data-i18n="t1_desc">
+            টাওয়ারের ৬টি জ্বলজ্বলে পিনে ক্লিক করে প্রতিটি যন্ত্রের কাজ জানুন, অ্যান্টেনার কভারেজ প্যাটার্ন বদলান অথবা ভয়েস কল ফ্লো অ্যানিমেট করুন।
+          </p>
+        </div>
+        <button id="btnAnimateCallFlow" class="shrink-0 px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-bold text-xs sm:text-sm shadow-lg shadow-cyan-500/20 transition-all flex items-center gap-2">
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/></svg>
+          <span data-i18n="t1_btn_flow">ভয়েস কল কিভাবে কাজ করে?</span>
+        </button>
+      </div>
+
+      <!-- Animated Voice Call Flow Banner -->
+      <div id="callFlowBanner" class="hidden glass-card rounded-2xl p-4 border-emerald-500/40 bg-emerald-950/30">
+        <div class="flex items-center justify-between gap-3 mb-1.5">
+          <span class="text-xs font-mono uppercase tracking-wider text-emerald-400 font-bold" id="callFlowStepBadge">STEP 1 / 5</span>
+          <button id="btnStopCallFlow" class="text-xs text-slate-400 hover:text-white underline" data-i18n="btn_close">বন্ধ করুন</button>
+        </div>
+        <p id="callFlowText" class="text-sm sm:text-base font-semibold text-white"></p>
+        <div class="w-full bg-slate-800 h-1.5 rounded-full mt-3 overflow-hidden">
+          <div id="callFlowProgress" class="bg-gradient-to-r from-emerald-400 to-cyan-400 h-full transition-all duration-500" style="width: 20%"></div>
+        </div>
+      </div>
+
+      <!-- 60/40 Split -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Left: Interactive SVG Tower -->
+        <div class="lg:col-span-7 glass-card rounded-2xl p-4 flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <span class="text-[11px] font-mono text-cyan-400 bg-cyan-500/10 border border-cyan-500/30 px-2.5 py-1 rounded-lg">
+              CELL SITE ARCHITECTURE
+            </span>
+            <!-- Coverage Pattern Switcher (360 / 120 / 60) -->
+            <div class="flex items-center gap-1 bg-slate-900/90 p-1 rounded-xl border border-slate-700/70" id="patternBtns">
+              <button data-pat="360" class="pat-btn active px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-400/40">360° Omni</button>
+              <button data-pat="120" class="pat-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold text-slate-400 hover:text-white">120° (3)</button>
+              <button data-pat="60" class="pat-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold text-slate-400 hover:text-white">60° (6)</button>
+            </div>
+          </div>
+
+          <div class="relative w-full overflow-hidden rounded-xl bg-slate-950/80 border border-slate-800">
+            <svg id="towerSvg" viewBox="0 0 700 500" class="w-full h-auto select-none">
+              <defs>
+                <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#071122" />
+                  <stop offset="100%" stop-color="#0f172a" />
+                </linearGradient>
+                <linearGradient id="groundGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#132238" />
+                  <stop offset="100%" stop-color="#09111e" />
+                </linearGradient>
+                <radialGradient id="omniGlow" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#06b6d4" stop-opacity="0.34" />
+                  <stop offset="65%" stop-color="#06b6d4" stop-opacity="0.09" />
+                  <stop offset="100%" stop-color="#06b6d4" stop-opacity="0" />
+                </radialGradient>
+                <linearGradient id="sectorGlow" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#10b981" stop-opacity="0.45" />
+                  <stop offset="100%" stop-color="#10b981" stop-opacity="0.03" />
+                </linearGradient>
+              </defs>
+
+              <rect x="0" y="0" width="700" height="390" fill="url(#skyGrad)" />
+              <rect x="0" y="390" width="700" height="110" fill="url(#groundGrad)" />
+              <line x1="0" y1="390" x2="700" y2="390" stroke="#334155" stroke-width="2" />
+
+              <!-- Coverage Patterns -->
+              <g id="pattern360">
+                <circle cx="320" cy="95" r="115" fill="url(#omniGlow)" />
+                <circle cx="320" cy="95" r="55" fill="none" stroke="#06b6d4" stroke-opacity="0.4" stroke-dasharray="4 4" />
+                <circle cx="320" cy="95" r="95" fill="none" stroke="#06b6d4" stroke-opacity="0.22" stroke-dasharray="4 4" />
+                <text x="320" y="24" text-anchor="middle" fill="#22d3ee" font-size="11" font-family="JetBrains Mono">360° OMNIDIRECTIONAL COVERAGE</text>
+              </g>
+              <g id="pattern120" class="hidden">
+                <path d="M320,95 L155,35 A175,175 0 0,0 155,155 Z" fill="url(#sectorGlow)" stroke="#10b981" stroke-opacity="0.55" stroke-dasharray="4 3" />
+                <path d="M320,95 L485,35 A175,175 0 0,1 485,155 Z" fill="url(#sectorGlow)" stroke="#10b981" stroke-opacity="0.4" stroke-dasharray="4 3" />
+                <text x="320" y="24" text-anchor="middle" fill="#34d399" font-size="11" font-family="JetBrains Mono">120° SECTORAL COVERAGE (3 SECTORS)</text>
+              </g>
+              <g id="pattern60" class="hidden">
+                <path d="M320,95 L145,62 A180,180 0 0,0 145,128 Z" fill="url(#sectorGlow)" stroke="#f59e0b" stroke-opacity="0.7" stroke-dasharray="3 3" />
+                <path d="M320,95 L495,62 A180,180 0 0,1 495,128 Z" fill="url(#sectorGlow)" stroke="#f59e0b" stroke-opacity="0.55" stroke-dasharray="3 3" />
+                <path d="M320,95 L230,25 A120,120 0 0,1 410,25 Z" fill="url(#sectorGlow)" stroke="#f59e0b" stroke-opacity="0.35" stroke-dasharray="3 3" />
+                <text x="320" y="24" text-anchor="middle" fill="#fbbf24" font-size="11" font-family="JetBrains Mono">60° NARROW SECTOR BEAMS (6 SECTORS)</text>
+              </g>
+
+              <!-- Neighbor Tower / BSC -->
+              <g opacity="0.75">
+                <polygon points="625,390 640,210 655,390" fill="none" stroke="#475569" stroke-width="1.5" />
+                <line x1="631" y1="320" x2="649" y2="320" stroke="#475569" stroke-width="1" />
+                <line x1="635" y1="265" x2="645" y2="265" stroke="#475569" stroke-width="1" />
+                <ellipse cx="634" cy="235" rx="5" ry="11" fill="#64748b" />
+                <text x="640" y="408" text-anchor="middle" fill="#94a3b8" font-size="10" font-family="JetBrains Mono">BSC / Tower 2</text>
+              </g>
+
+              <!-- Microwave Beam -->
+              <g id="part-microwave" class="tower-part" data-part="microwave">
+                <line x1="358" y1="190" x2="630" y2="235" stroke="#f59e0b" stroke-width="2.5" class="flow-line" opacity="0.88" />
+                <line x1="358" y1="190" x2="630" y2="235" stroke="#f59e0b" stroke-width="8" opacity="0.12" />
+                <text x="495" y="198" text-anchor="middle" fill="#fbbf24" font-size="10" font-family="JetBrains Mono">Microwave Backhaul (LOS)</text>
+              </g>
+
+              <!-- Steel Lattice Tower -->
+              <g stroke-linecap="round">
+                <rect x="275" y="382" width="90" height="12" rx="2" fill="#334155" stroke="#64748b" />
+                <line x1="286" y1="382" x2="310" y2="85" stroke="#94a3b8" stroke-width="3.5" />
+                <line x1="354" y1="382" x2="330" y2="85" stroke="#94a3b8" stroke-width="3.5" />
+                <g stroke="#ef4444" stroke-width="1.8" opacity="0.85">
+                  <line x1="289" y1="350" x2="351" y2="350" />
+                  <line x1="289" y1="350" x2="348" y2="310" />
+                  <line x1="351" y1="350" x2="292" y2="310" />
+                  <line x1="298" y1="230" x2="342" y2="230" />
+                  <line x1="298" y1="230" x2="339" y2="190" />
+                  <line x1="342" y1="230" x2="301" y2="190" />
+                  <line x1="306" y1="130" x2="334" y2="130" />
+                  <line x1="306" y1="130" x2="331" y2="95" />
+                  <line x1="334" y1="130" x2="309" y2="95" />
+                </g>
+                <g stroke="#e2e8f0" stroke-width="1.8" opacity="0.8">
+                  <line x1="292" y1="310" x2="348" y2="310" />
+                  <line x1="292" y1="310" x2="345" y2="270" />
+                  <line x1="348" y1="310" x2="295" y2="270" />
+                  <line x1="295" y1="270" x2="345" y2="270" />
+                  <line x1="295" y1="270" x2="342" y2="230" />
+                  <line x1="345" y1="270" x2="298" y2="230" />
+                  <line x1="301" y1="190" x2="339" y2="190" />
+                  <line x1="301" y1="190" x2="336" y2="155" />
+                  <line x1="339" y1="190" x2="304" y2="155" />
+                </g>
+                <line x1="320" y1="85" x2="320" y2="48" stroke="#cbd5e1" stroke-width="2" />
+                <circle cx="320" cy="46" r="4" fill="#f43f5e">
+                  <animate attributeName="opacity" values="1;0.2;1" dur="1.4s" repeatCount="indefinite" />
+                </circle>
+              </g>
+
+              <!-- 1. Cell Site Antennas -->
+              <g id="part-antennas" class="tower-part selected" data-part="antennas">
+                <rect x="278" y="88" width="84" height="6" rx="2" fill="#475569" />
+                <rect x="278" y="106" width="84" height="5" rx="2" fill="#475569" />
+                <rect x="282" y="72" width="12" height="50" rx="4" fill="#e2e8f0" stroke="#06b6d4" stroke-width="1.5" />
+                <rect x="314" y="70" width="12" height="52" rx="4" fill="#f8fafc" stroke="#06b6d4" stroke-width="1.5" />
+                <rect x="346" y="72" width="12" height="50" rx="4" fill="#e2e8f0" stroke="#06b6d4" stroke-width="1.5" />
+              </g>
+
+              <!-- 2. Microwave Dish -->
+              <g id="part-dish" class="tower-part" data-part="microwave">
+                <line x1="338" y1="190" x2="352" y2="190" stroke="#94a3b8" stroke-width="3" />
+                <ellipse cx="356" cy="190" rx="7" ry="18" fill="#cbd5e1" stroke="#f59e0b" stroke-width="2" />
+                <path d="M356,172 Q366,190 356,208" fill="none" stroke="#f59e0b" stroke-width="2" />
+              </g>
+
+              <!-- 3. Coaxial Cable & Waveguide -->
+              <g id="part-cables" class="tower-part" data-part="cables">
+                <path d="M288,122 C288,140 318,140 318,160 L318,350" fill="none" stroke="#06b6d4" stroke-width="3" />
+                <path d="M352,205 C352,220 324,220 324,240 L324,350" fill="none" stroke="#f59e0b" stroke-width="2.5" />
+                <path d="M318,135 L318,350" fill="none" stroke="#67e8f9" stroke-width="2" class="flow-line-fast" />
+              </g>
+
+              <!-- 4. Cable Bridge -->
+              <g id="part-bridge" class="tower-part" data-part="bridge">
+                <rect x="195" y="344" width="130" height="8" rx="2" fill="#475569" stroke="#94a3b8" stroke-width="1" />
+                <line x1="220" y1="352" x2="220" y2="390" stroke="#64748b" stroke-width="2.5" />
+                <line x1="265" y1="352" x2="265" y2="390" stroke="#64748b" stroke-width="2.5" />
+                <line x1="322" y1="348" x2="198" y2="348" stroke="#06b6d4" stroke-width="2.5" class="flow-line-fast" />
+              </g>
+
+              <!-- 5. BTS Equipment Shelter -->
+              <g id="part-shelter" class="tower-part" data-part="shelter">
+                <rect x="75" y="315" width="122" height="75" rx="6" fill="#1e293b" stroke="#8b5cf6" stroke-width="2" />
+                <rect x="70" y="310" width="132" height="8" rx="2" fill="#334155" />
+                <rect x="92" y="335" width="32" height="55" rx="2" fill="#0f172a" stroke="#64748b" />
+                <circle cx="118" cy="364" r="2" fill="#06b6d4" />
+                <rect x="136" y="335" width="48" height="28" rx="3" fill="#0f172a" stroke="#475569" />
+                <circle cx="146" cy="345" r="3" fill="#10b981">
+                  <animate attributeName="opacity" values="1;0.3;1" dur="1s" repeatCount="indefinite" />
+                </circle>
+                <circle cx="158" cy="345" r="3" fill="#06b6d4" />
+                <circle cx="170" cy="345" r="3" fill="#f59e0b" />
+                <text x="136" y="382" fill="#c4b5fd" font-size="10" font-weight="bold" font-family="JetBrains Mono">BTS SHELTER</text>
+              </g>
+
+              <!-- 6. Underground Optical Fiber -->
+              <g id="part-fiber" class="tower-part" data-part="fiber">
+                <path d="M135,390 L135,440 L660,440" fill="none" stroke="#10b981" stroke-width="4" opacity="0.25" />
+                <path d="M135,390 L135,440 L660,440" fill="none" stroke="#34d399" stroke-width="2.5" class="flow-line-fast" />
+                <text x="380" y="460" text-anchor="middle" fill="#34d399" font-size="11" font-family="JetBrains Mono">UNDERGROUND OPTICAL FIBER (LIGHT PULSES → MSC)</text>
+              </g>
+
+              <!-- Mobile Phone (MS) -->
+              <g>
+                <rect x="52" y="135" width="38" height="68" rx="7" fill="#0f172a" stroke="#06b6d4" stroke-width="2" />
+                <rect x="57" y="143" width="28" height="46" rx="2" fill="#1e293b" />
+                <circle cx="71" cy="196" r="2.5" fill="#06b6d4" />
+                <rect x="61" y="160" width="3" height="6" fill="#10b981" />
+                <rect x="66" y="156" width="3" height="10" fill="#10b981" />
+                <rect x="71" y="152" width="3" height="14" fill="#10b981" />
+                <rect x="76" y="148" width="3" height="18" fill="#10b981" />
+                <text x="71" y="218" text-anchor="middle" fill="#67e8f9" font-size="10" font-weight="bold" font-family="JetBrains Mono">Phone (MS)</text>
+
+                <path d="M98,162 Q190,115 278,96" fill="none" stroke="#06b6d4" stroke-width="2.5" class="flow-line" />
+                <path d="M98,172 Q190,130 278,104" fill="none" stroke="#8b5cf6" stroke-width="2" class="flow-line-fast" opacity="0.7" />
+                <text x="182" y="116" text-anchor="middle" fill="#67e8f9" font-size="10" font-family="JetBrains Mono">EM Waves (RF)</text>
+              </g>
+
+              <!-- 6 Clickable Hotspots -->
+              <g class="hotspot-pin cursor-pointer" data-part="antennas" transform="translate(320, 95)">
+                <circle r="13" fill="#06b6d4" opacity="0.3" class="hotspot-ring" />
+                <circle r="9" fill="#0891b2" stroke="#ffffff" stroke-width="2" />
+                <text y="3.5" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="bold" font-family="Inter">1</text>
+              </g>
+              <g class="hotspot-pin cursor-pointer" data-part="microwave" transform="translate(362, 190)">
+                <circle r="13" fill="#f59e0b" opacity="0.3" class="hotspot-ring" />
+                <circle r="9" fill="#d97706" stroke="#ffffff" stroke-width="2" />
+                <text y="3.5" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="bold" font-family="Inter">2</text>
+              </g>
+              <g class="hotspot-pin cursor-pointer" data-part="cables" transform="translate(320, 265)">
+                <circle r="13" fill="#06b6d4" opacity="0.3" class="hotspot-ring" />
+                <circle r="9" fill="#0284c7" stroke="#ffffff" stroke-width="2" />
+                <text y="3.5" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="bold" font-family="Inter">3</text>
+              </g>
+              <g class="hotspot-pin cursor-pointer" data-part="bridge" transform="translate(248, 348)">
+                <circle r="13" fill="#94a3b8" opacity="0.3" class="hotspot-ring" />
+                <circle r="9" fill="#475569" stroke="#ffffff" stroke-width="2" />
+                <text y="3.5" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="bold" font-family="Inter">4</text>
+              </g>
+              <g class="hotspot-pin cursor-pointer" data-part="shelter" transform="translate(135, 348)">
+                <circle r="13" fill="#8b5cf6" opacity="0.35" class="hotspot-ring" />
+                <circle r="9" fill="#7c3aed" stroke="#ffffff" stroke-width="2" />
+                <text y="3.5" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="bold" font-family="Inter">5</text>
+              </g>
+              <g class="hotspot-pin cursor-pointer" data-part="fiber" transform="translate(260, 440)">
+                <circle r="13" fill="#10b981" opacity="0.35" class="hotspot-ring" />
+                <circle r="9" fill="#059669" stroke="#ffffff" stroke-width="2" />
+                <text y="3.5" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="bold" font-family="Inter">6</text>
+              </g>
+            </svg>
+          </div>
+
+          <!-- Quick Part Selector Pills -->
+          <div class="flex flex-wrap gap-1.5 mt-3" id="towerPartPills">
+            <button data-part="antennas" class="part-pill active px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-400/50" data-i18n="pill_antennas">১. সেল সাইট অ্যান্টেনা</button>
+            <button data-part="microwave" class="part-pill px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800/80 text-slate-300 border border-slate-700" data-i18n="pill_microwave">২. মাইক্রোওয়েভ ডিশ</button>
+            <button data-part="cables" class="part-pill px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800/80 text-slate-300 border border-slate-700" data-i18n="pill_cables">৩. কো-অ্যাক্সিয়াল ও ওয়েভগাইড</button>
+            <button data-part="bridge" class="part-pill px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800/80 text-slate-300 border border-slate-700" data-i18n="pill_bridge">৪. ক্যাবল ব্রিজ</button>
+            <button data-part="shelter" class="part-pill px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800/80 text-slate-300 border border-slate-700" data-i18n="pill_shelter">৫. BTS শেল্টার</button>
+            <button data-part="fiber" class="part-pill px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800/80 text-slate-300 border border-slate-700" data-i18n="pill_fiber">৬. অপটিক্যাল ফাইবার</button>
+          </div>
+        </div>
+
+        <!-- Right: Technical Inspector + BTS Shelter X-Ray -->
+        <div class="lg:col-span-5 space-y-4">
+          <div id="towerInspector" class="glass-card rounded-2xl p-5 border-cyan-500/30"></div>
+
+          <!-- Inside BTS Shelter X-Ray Card -->
+          <div class="glass-card rounded-2xl p-4 border-violet-500/35">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-violet-400"></span>
+                <h3 class="text-sm sm:text-base font-bold text-violet-300" data-i18n="xray_title">BTS শেল্টারের ভেতরে দেখুন (X-Ray View)</h3>
+              </div>
+              <button id="btnToggleXray" class="px-3 py-1 rounded-lg text-xs font-bold bg-violet-500/20 text-violet-300 border border-violet-400/50 hover:bg-violet-500/30" data-i18n="xray_btn_open">
+                খুলুন / দেখুন
+              </button>
+            </div>
+
+            <div id="xrayBody" class="hidden mt-3 space-y-3">
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                <button data-rack="trx" class="bts-rack-btn active p-2 rounded-xl text-left bg-violet-500/20 border border-violet-400/60">
+                  <div class="text-xs font-mono text-violet-300 font-bold">TRX</div>
+                  <div class="text-[11px] text-slate-200" data-i18n="rack_trx_lbl">ট্রান্সসিভার</div>
+                </button>
+                <button data-rack="duplexer" class="bts-rack-btn p-2 rounded-xl text-left bg-slate-800/80 border border-slate-700">
+                  <div class="text-xs font-mono text-cyan-300 font-bold">Duplexer</div>
+                  <div class="text-[11px] text-slate-300" data-i18n="rack_dup_lbl">ডুপ্লেক্সার</div>
+                </button>
+                <button data-rack="amp" class="bts-rack-btn p-2 rounded-xl text-left bg-slate-800/80 border border-slate-700">
+                  <div class="text-xs font-mono text-emerald-300 font-bold">Amplifier</div>
+                  <div class="text-[11px] text-slate-300" data-i18n="rack_amp_lbl">অ্যামপ্লিফায়ার</div>
+                </button>
+                <button data-rack="dehydrator" class="bts-rack-btn p-2 rounded-xl text-left bg-slate-800/80 border border-slate-700">
+                  <div class="text-xs font-mono text-amber-300 font-bold">Dehydrator</div>
+                  <div class="text-[11px] text-slate-300" data-i18n="rack_deh_lbl">ডিহাইড্রেটর</div>
+                </button>
+                <button data-rack="cooling" class="bts-rack-btn p-2 rounded-xl text-left bg-slate-800/80 border border-slate-700">
+                  <div class="text-xs font-mono text-sky-300 font-bold">Cooling/AC</div>
+                  <div class="text-[11px] text-slate-300" data-i18n="rack_cool_lbl">কুলিং সিস্টেম</div>
+                </button>
+                <button data-rack="power" class="bts-rack-btn p-2 rounded-xl text-left bg-slate-800/80 border border-slate-700">
+                  <div class="text-xs font-mono text-rose-300 font-bold">UPS Battery</div>
+                  <div class="text-[11px] text-slate-300" data-i18n="rack_pow_lbl">ব্যাটারি ব্যাকআপ</div>
+                </button>
+              </div>
+              <div id="btsRackDetail" class="p-3 rounded-xl bg-slate-950/75 border border-slate-800 text-xs sm:text-sm text-slate-300 leading-relaxed"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- TAB 2: CELLULAR GRID & FREQUENCY REUSE -->
+    <!-- ================================================================ -->
+    <section id="tab-cells" class="tab-pane space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3 glass-card rounded-2xl p-4">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-white" data-i18n="t2_title">সেলুলার গ্রিড ও ফ্রিকোয়েন্সি রিইউজ ল্যাব</h2>
+          <p class="text-xs sm:text-sm text-slate-300" data-i18n="t2_desc">হেক্সাগোনাল সেলে ক্লিক করে কো-চ্যানেল দূরত্ব (D) দেখুন, ক্যাপাসিটি হিসাব করুন এবং সেল স্প্লিটিং ও সেক্টরিং পরীক্ষা করুন।</p>
+        </div>
+        <div class="flex gap-1.5 bg-slate-900/90 p-1 rounded-xl border border-slate-700/70">
+          <button id="btnSubReuse" class="cell-sub-btn active px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-400/40" data-i18n="t2_sub_a">A. হেক্সাগোনাল গ্রিড ও ক্যালকুলেটর</button>
+          <button id="btnSubSplit" class="cell-sub-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-400 hover:text-white" data-i18n="t2_sub_b">B. সেল স্প্লিটিং ও সেক্টরিং</button>
+        </div>
+      </div>
+
+      <!-- SUB A: Hex Grid + Calculator + Why Hexagons -->
+      <div id="subReuseView" class="space-y-5">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Hex Grid -->
+          <div class="lg:col-span-7 glass-card rounded-2xl p-4 flex flex-col">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <span class="text-xs text-cyan-400" data-i18n="hex_hint">যেকোনো সেলে ক্লিক করে Co-Channel Cells ও Reuse Distance (D) দেখুন</span>
+              <div class="flex gap-1.5">
+                <button data-n="3" class="cluster-btn px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-slate-800 text-slate-300 border border-slate-700">N=3</button>
+                <button data-n="4" class="cluster-btn px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-slate-800 text-slate-300 border border-slate-700">N=4</button>
+                <button data-n="7" class="cluster-btn active px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-cyan-500/25 text-cyan-300 border border-cyan-400">N=7</button>
+                <button data-n="12" class="cluster-btn px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-slate-800 text-slate-300 border border-slate-700">N=12</button>
+              </div>
+            </div>
+            <div class="relative w-full h-[350px] sm:h-[390px] bg-slate-950/80 rounded-xl border border-slate-800 overflow-hidden">
+              <canvas id="hexCanvas" class="w-full h-full cursor-pointer"></canvas>
+            </div>
+            <p class="text-xs text-slate-400 mt-2 font-mono" id="hexFormulaNote"></p>
+          </div>
+
+          <!-- Live Capacity & Reuse Calculator -->
+          <div class="lg:col-span-5 glass-card rounded-2xl p-5 space-y-4">
+            <h3 class="text-base font-bold text-white border-b border-slate-700/70 pb-2" data-i18n="calc_title">
+              সেলুলার ক্যাপাসিটি ও রিইউজ ক্যালকুলেটর
+            </h3>
+            <div class="space-y-3">
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="text-slate-300" data-i18n="calc_bw">মোট স্পেকট্রাম ব্যান্ডউইথ (MHz)</span>
+                  <span class="font-mono text-cyan-400 font-bold" id="valTotalBw">33 MHz</span>
+                </div>
+                <input type="range" id="sliderTotalBw" min="10" max="60" step="1" value="33" class="w-full" />
+              </div>
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="text-slate-300" data-i18n="calc_chbw">ডুপ্লেক্স চ্যানেল ব্যান্ডউইথ (kHz)</span>
+                  <span class="font-mono text-cyan-400 font-bold" id="valChBw">50 kHz</span>
+                </div>
+                <input type="range" id="sliderChBw" min="25" max="200" step="25" value="50" class="w-full" />
+              </div>
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="text-slate-300" data-i18n="calc_rad">সেলের ব্যাসার্ধ (Radius, R)</span>
+                  <span class="font-mono text-emerald-400 font-bold" id="valRadius">1.4 km</span>
+                </div>
+                <input type="range" id="sliderRadius" min="0.5" max="10" step="0.1" value="1.4" class="w-full" />
+              </div>
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="text-slate-300" data-i18n="calc_cells">মোট বেস স্টেশন / সেল সংখ্যা (M)</span>
+                  <span class="font-mono text-amber-400 font-bold" id="valCellsM">50</span>
+                </div>
+                <input type="range" id="sliderCellsM" min="7" max="200" step="1" value="50" class="w-full" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5 pt-1">
+              <div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-700/70">
+                <div class="text-[11px] text-slate-400" data-i18n="out_s">মোট চ্যানেল (S)</div>
+                <div class="text-lg font-mono font-bold text-white" id="outTotalS">660</div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-700/70">
+                <div class="text-[11px] text-slate-400" data-i18n="out_k">প্রতি সেলে চ্যানেল (S/N)</div>
+                <div class="text-lg font-mono font-bold text-cyan-400" id="outPerCell">94</div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-700/70">
+                <div class="text-[11px] text-slate-400" data-i18n="out_cap">মোট নেটওয়ার্ক ক্যাপাসিটি</div>
+                <div class="text-lg font-mono font-bold text-amber-400" id="outNetCap">4,700</div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-700/70">
+                <div class="text-[11px] text-slate-400" data-i18n="out_q">রিইউজ রেশিও (Q = √3N)</div>
+                <div class="text-lg font-mono font-bold text-violet-400" id="outQ">4.58</div>
+              </div>
+              <div class="col-span-2 p-3 rounded-xl bg-emerald-950/40 border border-emerald-500/40 flex items-center justify-between">
+                <div>
+                  <div class="text-xs text-emerald-300 font-semibold" data-i18n="out_d_lbl">কো-চ্যানেল দূরত্ব (D = R·√3N)</div>
+                  <div class="text-[11px] text-slate-400 font-mono" id="outReuseFactor">Reuse Factor: 1/7 (0.143)</div>
+                </div>
+                <div class="text-xl font-mono font-bold text-emerald-400" id="outD">6.42 km</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Why Hexagons Interactive Comparison -->
+        <div class="glass-card rounded-2xl p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h3 class="text-base font-bold text-cyan-300" data-i18n="why_hex_title">কেন সেলগুলো ষড়ভুজাকার (Hexagonal) হয়?</h3>
+            <div class="flex gap-1.5 bg-slate-900 p-1 rounded-xl border border-slate-700">
+              <button data-shape="circle" class="shape-btn px-3 py-1 rounded-lg text-xs font-semibold text-slate-400 hover:text-white" data-i18n="shape_circle">বৃত্ত (Circle)</button>
+              <button data-shape="square" class="shape-btn px-3 py-1 rounded-lg text-xs font-semibold text-slate-400 hover:text-white" data-i18n="shape_square">বর্গ (Square)</button>
+              <button data-shape="hex" class="shape-btn active px-3 py-1 rounded-lg text-xs font-semibold bg-cyan-500/25 text-cyan-300" data-i18n="shape_hex">ষড়ভুজ (Hexagon)</button>
+            </div>
+          </div>
+          <p id="whyHexText" class="text-sm text-slate-300 leading-relaxed"></p>
+        </div>
+      </div>
+
+      <!-- SUB B: Cell Splitting & 120° Sectoring -->
+      <div id="subSplitView" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="glass-card rounded-2xl p-5 flex flex-col">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-base font-bold text-white" data-i18n="split_title">১. সেল স্প্লিটিং (Cell Splitting)</h3>
+              <p class="text-xs text-slate-400" data-i18n="split_desc">ব্যবহারকারী বাড়লে বড় ম্যাক্রোসেল ভেঙে ছোট মাইক্রো ও পিকোসেল তৈরি করা হয়।</p>
+            </div>
+            <button id="btnToggleSplit" class="px-3 py-2 rounded-xl text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/50 hover:bg-emerald-500/30" data-i18n="btn_split_on">
+              সেল স্প্লিট করুন
+            </button>
+          </div>
+          <div class="w-full h-64 bg-slate-950/80 rounded-xl border border-slate-800 overflow-hidden">
+            <canvas id="splitCanvas" class="w-full h-full"></canvas>
+          </div>
+          <div class="grid grid-cols-3 gap-2 mt-3 text-center">
+            <div class="p-2 rounded-xl bg-slate-900/90 border border-slate-800">
+              <div class="text-[11px] text-slate-400" data-i18n="split_rad_lbl">ব্যাসার্ধ</div>
+              <div id="splitRadiusText" class="font-mono text-sm font-bold text-cyan-400">R</div>
+            </div>
+            <div class="p-2 rounded-xl bg-slate-900/90 border border-slate-800">
+              <div class="text-[11px] text-slate-400" data-i18n="split_pow_lbl">ট্রান্সমিট পাওয়ার</div>
+              <div id="splitPowerText" class="font-mono text-sm font-bold text-amber-400">P_t1 (100%)</div>
+            </div>
+            <div class="p-2 rounded-xl bg-slate-900/90 border border-slate-800">
+              <div class="text-[11px] text-slate-400" data-i18n="split_cap_lbl">ক্যাপাসিটি</div>
+              <div id="splitCapText" class="font-mono text-sm font-bold text-emerald-400">1x</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-5 flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-base font-bold text-white" data-i18n="sec_title">২. সেল সেক্টরিং (120° Sectoring)</h3>
+              <p class="text-xs text-slate-400" data-i18n="sec_desc">ডিরেকশনাল অ্যান্টেনা ব্যবহার করে কো-চ্যানেল ইন্টারফেরার ৬টি থেকে ২টিতে নামানো হয়।</p>
+            </div>
+            <div class="flex gap-1 bg-slate-900 p-1 rounded-xl border border-slate-700">
+              <button data-sector="360" class="sector-btn active px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-cyan-500/25 text-cyan-300">360°</button>
+              <button data-sector="120" class="sector-btn px-2.5 py-1 rounded-lg text-xs font-mono font-bold text-slate-400 hover:text-white">120°</button>
+              <button data-sector="60" class="sector-btn px-2.5 py-1 rounded-lg text-xs font-mono font-bold text-slate-400 hover:text-white">60°</button>
+            </div>
+          </div>
+          <div class="w-full h-64 bg-slate-950/80 rounded-xl border border-slate-800 overflow-hidden">
+            <canvas id="sectorCanvas" class="w-full h-full"></canvas>
+          </div>
+          <div class="grid grid-cols-3 gap-2 mt-3 text-center">
+            <div class="p-2 rounded-xl bg-slate-900/90 border border-slate-800">
+              <div class="text-[11px] text-slate-400" data-i18n="sec_cnt_lbl">সেক্টর</div>
+              <div id="secCountText" class="font-mono text-sm font-bold text-cyan-400">1 (Omni)</div>
+            </div>
+            <div class="p-2 rounded-xl bg-slate-900/90 border border-slate-800">
+              <div class="text-[11px] text-slate-400" data-i18n="sec_int_lbl">ইন্টারফেরার</div>
+              <div id="secInterfText" class="font-mono text-sm font-bold text-rose-400">6</div>
+            </div>
+            <div class="p-2 rounded-xl bg-slate-900/90 border border-slate-800">
+              <div class="text-[11px] text-slate-400" data-i18n="sec_sir_lbl">S/I রেশিও</div>
+              <div id="secSirText" class="font-mono text-sm font-bold text-emerald-400">17.0 dB</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- TAB 3: CALL HANDOVER LAB -->
+    <!-- ================================================================ -->
+    <section id="tab-handover" class="tab-pane space-y-5">
+      <div class="glass-card rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-white" data-i18n="t3_title">কল হ্যান্ডওভার ল্যাব (Call Handover Simulator)</h2>
+          <p class="text-xs sm:text-sm text-slate-300" data-i18n="t3_desc">গাড়িটি BTS-A থেকে BTS-B-এর দিকে চলার সময় সিগন্যাল (dBm) এবং হার্ড/সফট হ্যান্ডওভার সরাসরি দেখুন।</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="flex bg-slate-900 p-1 rounded-xl border border-slate-700">
+            <button id="btnHardHo" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500/25 text-cyan-300" data-i18n="ho_hard">Hard Handoff</button>
+            <button id="btnSoftHo" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white" data-i18n="ho_soft">Soft Handoff</button>
+          </div>
+          <div class="flex bg-slate-900 p-1 rounded-xl border border-slate-700">
+            <button id="btnProperHo" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/25 text-emerald-300" data-i18n="ho_proper">সঠিক হ্যান্ডওভার</button>
+            <button id="btnDropHo" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white" data-i18n="ho_drop">কল ড্রপ (Call Drop)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Main Simulation Canvas -->
+        <div class="lg:col-span-8 glass-card rounded-2xl p-4 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span id="hoStatusDot" class="w-3 h-3 rounded-full bg-emerald-400"></span>
+              <span id="hoStatusText" class="text-xs sm:text-sm font-bold text-white"></span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="btnHoSpeed" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-amber-300 font-mono font-bold text-xs border border-slate-700">1x</button>
+              <button id="btnHoPlay" class="px-3.5 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs" data-i18n="btn_play">▶ চালু করুন</button>
+              <button id="btnHoReset" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs border border-slate-600" data-i18n="btn_reset">রিসেট</button>
+            </div>
+          </div>
+
+          <div class="w-full h-[360px] bg-slate-950/85 rounded-xl border border-slate-800 overflow-hidden">
+            <canvas id="handoverCanvas" class="w-full h-full"></canvas>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <span class="text-xs font-mono text-cyan-400 shrink-0">BTS-A (0%)</span>
+            <input type="range" id="sliderCarPos" min="0" max="100" step="0.5" value="15" class="w-full" />
+            <span class="text-xs font-mono text-emerald-400 shrink-0">BTS-B (100%)</span>
+          </div>
+        </div>
+
+        <!-- Right: MAHO + 4 Handover Types -->
+        <div class="lg:col-span-4 space-y-4">
+          <div class="glass-card rounded-2xl p-4">
+            <h3 class="text-sm font-bold text-amber-300 mb-1" data-i18n="maho_title">MAHO (Mobile Assisted Handoff)</h3>
+            <p class="text-xs text-slate-400 mb-3" data-i18n="maho_desc">মোবাইল ফোন নিজেই অব্যবহৃত TDMA স্লট দিয়ে পাশের টাওয়ারের সিগন্যাল (RSSI) মেপে রিপোর্ট করে।</p>
+            <div class="grid grid-cols-8 gap-1 mb-2.5">
+              <div class="p-1 rounded bg-emerald-500/30 border border-emerald-400 text-center font-mono text-[10px] font-bold text-emerald-200">TS0<br><span class="text-[8px]">Voice</span></div>
+              <div class="p-1 rounded bg-slate-800 border border-slate-700 text-center font-mono text-[10px] text-amber-300">TS1<br><span class="text-[8px]">RSSI</span></div>
+              <div class="p-1 rounded bg-slate-800 border border-slate-700 text-center font-mono text-[10px] text-amber-300">TS2<br><span class="text-[8px]">RSSI</span></div>
+              <div class="p-1 rounded bg-slate-800 border border-slate-700 text-center font-mono text-[10px] text-amber-300">TS3<br><span class="text-[8px]">RSSI</span></div>
+              <div class="p-1 rounded bg-emerald-500/30 border border-emerald-400 text-center font-mono text-[10px] font-bold text-emerald-200">TS4<br><span class="text-[8px]">Voice</span></div>
+              <div class="p-1 rounded bg-slate-800 border border-slate-700 text-center font-mono text-[10px] text-amber-300">TS5<br><span class="text-[8px]">RSSI</span></div>
+              <div class="p-1 rounded bg-slate-800 border border-slate-700 text-center font-mono text-[10px] text-amber-300">TS6<br><span class="text-[8px]">RSSI</span></div>
+              <div class="p-1 rounded bg-slate-800 border border-slate-700 text-center font-mono text-[10px] text-amber-300">TS7<br><span class="text-[8px]">RSSI</span></div>
+            </div>
+            <div class="flex justify-between text-xs font-mono bg-slate-900/90 p-2 rounded-lg border border-slate-800">
+              <span>BTS-A: <strong id="mahoBs1" class="text-cyan-400">-68 dBm</strong></span>
+              <span>BTS-B: <strong id="mahoBs2" class="text-emerald-400">-102 dBm</strong></span>
+            </div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-4">
+            <h3 class="text-sm font-bold text-cyan-300 mb-2" data-i18n="ho_types_title">হ্যান্ডওভারের ৪টি স্তর (Handover Hierarchy)</h3>
+            <div class="space-y-2 text-xs" id="hoTypesList"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- TAB 4: PABX & NETWORK SWITCHING -->
+    <!-- ================================================================ -->
+    <section id="tab-pabx" class="tab-pane space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3 glass-card rounded-2xl p-4">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-white" data-i18n="t4_title">PABX ও নেটওয়ার্ক সুইচিং (Switching &amp; Routing)</h2>
+          <p class="text-xs sm:text-sm text-slate-300" data-i18n="t4_desc">অফিসের PABX ফোন সিস্টেম এবং মোবাইল কোর নেটওয়ার্ক (MSC/HLR/VLR) কিভাবে কল রাউট করে তা পরীক্ষা করুন।</p>
+        </div>
+        <div class="flex gap-1.5 bg-slate-900/90 p-1 rounded-xl border border-slate-700/70">
+          <button id="btnSubPabx" class="pabx-sub-btn active px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-400/40" data-i18n="t4_sub_a">A. PABX সিমুলেটর</button>
+          <button id="btnSubGsm" class="pabx-sub-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-400 hover:text-white" data-i18n="t4_sub_b">B. মোবাইল কোর ও রোমিং</button>
+        </div>
+      </div>
+
+      <!-- SUB A: PABX SIMULATOR -->
+      <div id="subPabxView" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-8 glass-card rounded-2xl p-4 flex flex-col space-y-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btnPabxInternal" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/50" data-i18n="pabx_btn1">১. ইন্টারনাল কল (101→104)</button>
+            <button id="btnPabxOutgoing" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-400/50" data-i18n="pabx_btn2">২. আউটগোয়িং কল (9+Mobile)</button>
+            <button id="btnPabxIncoming" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-400/50" data-i18n="pabx_btn3">৩. ইনকামিং + IVR</button>
+            <button id="btnPabxTransfer" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-violet-500/20 text-violet-300 border border-violet-400/50" data-i18n="pabx_btn4">৪. কল হোল্ড ও ট্রান্সফার</button>
+          </div>
+
+          <!-- Interactive IVR Keypad (shown during Incoming IVR) -->
+          <div id="ivrKeypad" class="hidden flex flex-wrap items-center gap-2 p-2.5 rounded-xl bg-amber-950/40 border border-amber-500/40 text-xs">
+            <span class="text-amber-300 font-bold" data-i18n="ivr_prompt">IVR কিপ্যাড চাপুন:</span>
+            <button data-ivr="102" class="ivr-key px-3 py-1 rounded-lg bg-slate-800 hover:bg-amber-500 hover:text-slate-950 font-mono font-bold text-white border border-amber-400/50">1 (Sales)</button>
+            <button data-ivr="103" class="ivr-key px-3 py-1 rounded-lg bg-slate-800 hover:bg-amber-500 hover:text-slate-950 font-mono font-bold text-white border border-amber-400/50">2 (Support)</button>
+            <button data-ivr="104" class="ivr-key px-3 py-1 rounded-lg bg-slate-800 hover:bg-amber-500 hover:text-slate-950 font-mono font-bold text-white border border-amber-400/50">3 (Manager)</button>
+          </div>
+
+          <div id="pabxNarration" class="p-3 rounded-xl bg-slate-900/90 border border-slate-700/80 text-xs sm:text-sm text-cyan-300 font-medium"></div>
+
+          <!-- PABX Diagram SVG -->
+          <div class="w-full rounded-xl bg-slate-950/80 border border-slate-800 overflow-hidden">
+            <svg viewBox="0 0 720 340" class="w-full h-auto select-none">
+              <g font-family="Inter, Hind Siliguri, sans-serif">
+                <rect x="20" y="25" width="145" height="52" rx="10" fill="#1e293b" stroke="#06b6d4" stroke-width="1.5" />
+                <text x="92" y="47" text-anchor="middle" fill="#22d3ee" font-size="12" font-weight="bold" font-family="JetBrains Mono">Ext 101</text>
+                <text x="92" y="65" text-anchor="middle" fill="#cbd5e1" font-size="11">Reception</text>
+
+                <rect x="20" y="98" width="145" height="52" rx="10" fill="#1e293b" stroke="#64748b" stroke-width="1.5" />
+                <text x="92" y="120" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="bold" font-family="JetBrains Mono">Ext 102</text>
+                <text x="92" y="138" text-anchor="middle" fill="#cbd5e1" font-size="11">Sales</text>
+
+                <rect x="20" y="171" width="145" height="52" rx="10" fill="#1e293b" stroke="#64748b" stroke-width="1.5" />
+                <text x="92" y="193" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="bold" font-family="JetBrains Mono">Ext 103</text>
+                <text x="92" y="211" text-anchor="middle" fill="#cbd5e1" font-size="11">Support</text>
+
+                <rect x="20" y="244" width="145" height="52" rx="10" fill="#1e293b" stroke="#64748b" stroke-width="1.5" />
+                <text x="92" y="266" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="bold" font-family="JetBrains Mono">Ext 104</text>
+                <text x="92" y="284" text-anchor="middle" fill="#cbd5e1" font-size="11">Manager</text>
+              </g>
+
+              <path id="wire101" d="M165,51 L245,115" stroke="#475569" stroke-width="2.5" fill="none" />
+              <path id="wire102" d="M165,124 L245,145" stroke="#475569" stroke-width="2.5" fill="none" />
+              <path id="wire103" d="M165,197 L245,180" stroke="#475569" stroke-width="2.5" fill="none" />
+              <path id="wire104" d="M165,270 L245,215" stroke="#475569" stroke-width="2.5" fill="none" />
+
+              <!-- Central PABX -->
+              <rect x="245" y="65" width="195" height="205" rx="14" fill="#0f172a" stroke="#8b5cf6" stroke-width="2.5" />
+              <text x="342" y="90" text-anchor="middle" fill="#c4b5fd" font-size="13" font-weight="bold" font-family="JetBrains Mono">PABX EXCHANGE</text>
+              <rect x="260" y="104" width="165" height="32" rx="6" fill="#1e293b" stroke="#06b6d4" stroke-opacity="0.5" />
+              <text x="342" y="124" text-anchor="middle" fill="#67e8f9" font-size="11" font-family="JetBrains Mono">Control Logic / CPU</text>
+              <rect x="260" y="144" width="165" height="36" rx="6" fill="#1e293b" stroke="#10b981" stroke-opacity="0.6" />
+              <text x="342" y="166" text-anchor="middle" fill="#6ee7b7" font-size="11" font-weight="bold" font-family="JetBrains Mono">Switching Matrix</text>
+              <rect x="260" y="188" width="78" height="32" rx="6" fill="#1e293b" stroke="#64748b" />
+              <text x="299" y="208" text-anchor="middle" fill="#cbd5e1" font-size="10" font-family="JetBrains Mono">FXS Ports</text>
+              <rect x="347" y="188" width="78" height="32" rx="6" fill="#1e293b" stroke="#f59e0b" stroke-opacity="0.5" />
+              <text x="386" y="208" text-anchor="middle" fill="#fcd34d" font-size="10" font-family="JetBrains Mono">SIP/Trunk</text>
+              <rect x="260" y="228" width="165" height="28" rx="6" fill="#1e293b" stroke="#a78bfa" stroke-opacity="0.5" />
+              <text x="342" y="246" text-anchor="middle" fill="#ddd6fe" font-size="10" font-family="JetBrains Mono">IVR Auto-Attendant</text>
+
+              <!-- Trunk & PSTN -->
+              <path id="wireTrunk1" d="M440,160 L525,160" stroke="#475569" stroke-width="3" fill="none" />
+              <text x="482" y="148" text-anchor="middle" fill="#fbbf24" font-size="10" font-family="JetBrains Mono">Trunk / SIP</text>
+              <rect x="525" y="122" width="85" height="86" rx="16" fill="#1e293b" stroke="#f59e0b" stroke-width="2" />
+              <text x="567" y="162" text-anchor="middle" fill="#fbbf24" font-size="13" font-weight="bold" font-family="JetBrains Mono">PSTN</text>
+              <text x="567" y="180" text-anchor="middle" fill="#94a3b8" font-size="10">Public Net</text>
+
+              <path id="wireExternal" d="M610,165 L645,165" stroke="#475569" stroke-width="2.5" fill="none" />
+              <rect x="645" y="125" width="60" height="80" rx="10" fill="#0f172a" stroke="#10b981" stroke-width="2" />
+              <text x="675" y="162" text-anchor="middle" fill="#34d399" font-size="20">📱</text>
+              <text x="675" y="186" text-anchor="middle" fill="#cbd5e1" font-size="10">External</text>
+            </svg>
+          </div>
+        </div>
+
+        <!-- PABX Explanation Card -->
+        <div class="lg:col-span-4 glass-card rounded-2xl p-5 space-y-4">
+          <h3 class="text-base font-bold text-violet-300" data-i18n="pabx_what_title">PABX কিভাবে কাজ করে?</h3>
+          <p class="text-xs sm:text-sm text-slate-300 leading-relaxed" data-i18n="pabx_what_desc"></p>
+          <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 space-y-1.5 text-xs text-slate-300" id="pabxHighlights"></div>
+        </div>
+      </div>
+
+      <!-- SUB B: GSM CORE & ROAMING -->
+      <div id="subGsmView" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 glass-card rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-white" data-i18n="gsm_map_title">মোবাইল কোর নেটওয়ার্ক (যেকোনো ব্লকে ক্লিক করুন)</h3>
+            <span class="text-[11px] font-mono text-cyan-400">MS ↔ BSS ↔ NSS ↔ PSTN</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <button data-gsm="ms" class="gsm-block-btn active p-2.5 rounded-xl bg-cyan-500/20 border border-cyan-400 text-left">
+              <div class="font-mono text-xs font-bold text-cyan-300">MS + SIM</div>
+              <div class="text-[11px] text-slate-200">Mobile Station</div>
+            </button>
+            <button data-gsm="bts" class="gsm-block-btn p-2.5 rounded-xl bg-slate-800/80 border border-slate-700 text-left">
+              <div class="font-mono text-xs font-bold text-emerald-300">BTS</div>
+              <div class="text-[11px] text-slate-300">Cell Tower</div>
+            </button>
+            <button data-gsm="bsc" class="gsm-block-btn p-2.5 rounded-xl bg-slate-800/80 border border-slate-700 text-left">
+              <div class="font-mono text-xs font-bold text-emerald-300">BSC</div>
+              <div class="text-[11px] text-slate-300">Controller</div>
+            </button>
+            <button data-gsm="msc" class="gsm-block-btn p-2.5 rounded-xl bg-slate-800/80 border border-slate-700 text-left">
+              <div class="font-mono text-xs font-bold text-violet-300">MSC</div>
+              <div class="text-[11px] text-slate-300">Switching Core</div>
+            </button>
+            <button data-gsm="hlr" class="gsm-block-btn p-2.5 rounded-xl bg-slate-800/80 border border-slate-700 text-left">
+              <div class="font-mono text-xs font-bold text-amber-300">HLR</div>
+              <div class="text-[11px] text-slate-300">Home Registry</div>
+            </button>
+            <button data-gsm="vlr" class="gsm-block-btn p-2.5 rounded-xl bg-slate-800/80 border border-slate-700 text-left">
+              <div class="font-mono text-xs font-bold text-amber-300">VLR</div>
+              <div class="text-[11px] text-slate-300">Visitor Registry</div>
+            </button>
+            <button data-gsm="auc" class="gsm-block-btn p-2.5 rounded-xl bg-slate-800/80 border border-slate-700 text-left">
+              <div class="font-mono text-xs font-bold text-rose-300">AuC &amp; EIR</div>
+              <div class="text-[11px] text-slate-300">Security / IMEI</div>
+            </button>
+            <button data-gsm="oss" class="gsm-block-btn p-2.5 rounded-xl bg-slate-800/80 border border-slate-700 text-left">
+              <div class="font-mono text-xs font-bold text-sky-300">OSS / PSTN</div>
+              <div class="text-[11px] text-slate-300">Ops &amp; Public</div>
+            </button>
+          </div>
+          <div id="gsmBlockDetail" class="p-4 rounded-xl bg-slate-950/75 border border-slate-800 text-sm text-slate-300 leading-relaxed"></div>
+        </div>
+
+        <div class="lg:col-span-5 glass-card rounded-2xl p-5 flex flex-col justify-between space-y-4">
+          <div>
+            <h3 class="text-base font-bold text-emerald-300" data-i18n="roam_title">রোমিং কল রাউটিং সিমুলেটর (Home vs Foreign MSC)</h3>
+            <p class="text-xs text-slate-400 mt-1" data-i18n="roam_desc">প্রাপক রোমিং-এ থাকলে HLR ও VLR কিভাবে ৩ সেকেন্ডের মধ্যে কলটি খুঁজে বের করে তা দেখুন।</p>
+          </div>
+          <div id="roamSteps" class="space-y-2 text-xs font-mono"></div>
+          <button id="btnSimRoam" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-slate-950 font-bold text-sm" data-i18n="btn_sim_roam">
+            📞 রোমিং কল সিমুলেট করুন
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- TAB 5: 1G–5G & SIGNAL FADING -->
+    <!-- ================================================================ -->
+    <section id="tab-gen" class="tab-pane space-y-5">
+      <!-- 1G - 5G Timeline -->
+      <div class="glass-card rounded-2xl p-5 space-y-4">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-white" data-i18n="t5_gen_title">মোবাইল নেটওয়ার্কের বিবর্তন (1G থেকে 5G)</h2>
+          <p class="text-xs sm:text-sm text-slate-300" data-i18n="t5_gen_desc">যেকোনো প্রজন্মে ক্লিক করে তার গতি, প্রযুক্তি ও বৈশিষ্ট্য দেখুন।</p>
+        </div>
+        <div class="grid grid-cols-5 gap-2">
+          <button data-gen="1G" class="gen-btn py-2 rounded-xl font-mono font-bold text-sm bg-slate-800 text-slate-300 border border-slate-700">1G</button>
+          <button data-gen="2G" class="gen-btn py-2 rounded-xl font-mono font-bold text-sm bg-slate-800 text-slate-300 border border-slate-700">2G</button>
+          <button data-gen="3G" class="gen-btn py-2 rounded-xl font-mono font-bold text-sm bg-slate-800 text-slate-300 border border-slate-700">3G</button>
+          <button data-gen="4G" class="gen-btn active py-2 rounded-xl font-mono font-bold text-sm bg-cyan-500/25 text-cyan-300 border border-cyan-400">4G</button>
+          <button data-gen="5G" class="gen-btn py-2 rounded-xl font-mono font-bold text-sm bg-slate-800 text-slate-300 border border-slate-700">5G</button>
+        </div>
+        <div id="genDetailCard" class="p-4 rounded-xl bg-slate-950/75 border border-slate-800 grid grid-cols-1 md:grid-cols-4 gap-4"></div>
+      </div>
+
+      <!-- Signal Propagation & Fading Lab -->
+      <div class="glass-card rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-white" data-i18n="t5_fade_title">সিগন্যাল প্রোপাগেশন ও ফেডিং ল্যাব (Rician vs Rayleigh)</h2>
+            <p class="text-xs sm:text-sm text-slate-300" data-i18n="t5_fade_desc">দূরত্ব ও ফ্রিকোয়েন্সি পরিবর্তন করে Free-Space Path Loss (dB) এবং লাইভ সিগন্যাল ওয়েভফর্ম দেখুন।</p>
+          </div>
+          <div class="flex gap-1.5 bg-slate-900 p-1 rounded-xl border border-slate-700">
+            <button id="btnFadeRician" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/25 text-emerald-300">Rician (Direct LOS)</button>
+            <button id="btnFadeRayleigh" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white">Rayleigh (Multipath)</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-slate-300" data-i18n="fade_dist">দূরত্ব (Distance, d)</span>
+              <span class="font-mono text-cyan-400 font-bold" id="valFadeDist">2.0 km</span>
+            </div>
+            <input type="range" id="sliderFadeDist" min="0.5" max="10" step="0.5" value="2.0" class="w-full" />
+          </div>
+          <div class="flex items-center gap-1.5 justify-center">
+            <span class="text-xs text-slate-400 mr-1" data-i18n="fade_freq">ফ্রিকোয়েন্সি:</span>
+            <button data-freq="900" class="freq-btn active px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-cyan-500/25 text-cyan-300 border border-cyan-400">900 MHz</button>
+            <button data-freq="1800" class="freq-btn px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-slate-800 text-slate-300 border border-slate-700">1800 MHz</button>
+            <button data-freq="3500" class="freq-btn px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-slate-800 text-slate-300 border border-slate-700">3500 MHz</button>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-700 flex items-center justify-between">
+            <span class="text-xs text-slate-400">Free-Space Path Loss:</span>
+            <span class="font-mono text-base font-bold text-amber-400" id="outPathLoss">97.6 dB</span>
+          </div>
+        </div>
+
+        <div class="w-full h-64 bg-slate-950/85 rounded-xl border border-slate-800 overflow-hidden">
+          <canvas id="fadingCanvas" class="w-full h-full"></canvas>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== FOOTER & DISCLAIMER ==================== -->
+  <footer class="mt-8 border-t border-slate-800/90 bg-slate-950/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-4">
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div class="flex items-center gap-2">
+          <span class="font-brand text-lg font-bold text-white">Cell<span class="text-cyan-400">Scope</span></span>
+          <span class="text-slate-600">•</span>
+          <span class="text-xs sm:text-sm text-slate-300">
+            <span data-i18n="footer_created">তৈরি করেছেন:</span>
+            <strong class="text-white ml-1">T H Mahir</strong>
+          </span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3 text-xs font-mono">
+          <a href="https://bio.link/thmahir" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 transition-all flex items-center gap-1.5">
+            <span>🔗</span> bio.link/thmahir
+          </a>
+          <a href="https://github.com/mahircce" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-all flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/></svg>
+            github.com/mahircce
+          </a>
+        </div>
+      </div>
+
+      <!-- Bilingual Disclaimer -->
+      <div class="p-3.5 rounded-xl bg-slate-900/70 border border-slate-800/90 text-xs text-slate-400 leading-relaxed">
+        <strong class="text-amber-400" data-i18n="disc_label">ডিসক্লেইমার (Disclaimer):</strong>
+        <span data-i18n="disc_text" class="ml-1">
+          CellScope একটি শিক্ষামূলক ইন্টারেক্টিভ ভিজ্যুয়ালাইজেশন প্ল্যাটফর্ম, যা মোবাইল টাওয়ার, সেলুলার নেটওয়ার্ক, কল হ্যান্ডওভার এবং PABX সিস্টেমের মূল কার্যপ্রণালী সহজভাবে বোঝার জন্য তৈরি করা হয়েছে। বাস্তব টেলিকম নেটওয়ার্কের হার্ডওয়্যার, ফ্রিকোয়েন্সি ব্যান্ড এবং কনফিগারেশন অপারেটর ও অঞ্চলভেদে ভিন্ন হতে পারে।
+        </span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== JAVASCRIPT ==================== -->
+  <script>
+    // =========================================================================
+    // 1. BILINGUAL DICTIONARY (BN / EN)
+    // =========================================================================
+    let currentLang = 'bn';
+
+    const i18n = {
+      bn: {
+        nav_tower: '১. টাওয়ার এক্সপ্লোরার',
+        nav_cells: '২. সেল ও ফ্রিকোয়েন্সি',
+        nav_handover: '৩. কল হ্যান্ডওভার',
+        nav_pabx: '৪. PABX ও সুইচিং',
+        nav_gen: '৫. 1G–5G ও ফেডিং',
+        hero_title: 'মোবাইল নেটওয়ার্ক কিভাবে কাজ করে — হাতে-কলমে দেখুন ও জানুন',
+        hero_subtitle: 'মোবাইল টাওয়ারের প্রতিটি অংশ, হেক্সাগোনাল সেলুলার গ্রিড, চলন্ত অবস্থায় কল হ্যান্ডওভার, অফিসের PABX ফোন সিস্টেম এবং ওয়্যারলেস সিগন্যাল প্রোপাগেশন ইন্টারেক্টিভ সিমুলেশনের মাধ্যমে সহজেই এক্সপ্লোর করুন।',
+        t1_title: 'টাওয়ার এক্সপ্লোরার — প্রতিটি অংশ ক্লিক করে দেখুন',
+        t1_desc: 'টাওয়ারের ৬টি জ্বলজ্বলে পিনে ক্লিক করে প্রতিটি যন্ত্রের কাজ জানুন, অ্যান্টেনার কভারেজ প্যাটার্ন বদলান অথবা ভয়েস কল ফ্লো অ্যানিমেট করুন।',
+        t1_btn_flow: 'ভয়েস কল কিভাবে কাজ করে?',
+        btn_close: 'বন্ধ করুন',
+        pill_antennas: '১. সেল সাইট অ্যান্টেনা',
+        pill_microwave: '২. মাইক্রোওয়েভ ডিশ',
+        pill_cables: '৩. কো-অ্যাক্সিয়াল ও ওয়েভগাইড',
+        pill_bridge: '৪. ক্যাবল ব্রিজ',
+        pill_shelter: '৫. BTS শেল্টার',
+        pill_fiber: '৬. অপটিক্যাল ফাইবার',
+        xray_title: 'BTS শেল্টারের ভেতরে দেখুন (X-Ray View)',
+        xray_btn_open: 'খুলুন / দেখুন',
+        xray_btn_close: 'বন্ধ করুন',
+        rack_trx_lbl: 'ট্রান্সসিভার',
+        rack_dup_lbl: 'ডুপ্লেক্সার',
+        rack_amp_lbl: 'অ্যামপ্লিফায়ার',
+        rack_deh_lbl: 'ডিহাইড্রেটর',
+        rack_cool_lbl: 'কুলিং সিস্টেম',
+        rack_pow_lbl: 'ব্যাটারি ব্যাকআপ',
+        t2_title: 'সেলুলার গ্রিড ও ফ্রিকোয়েন্সি রিইউজ ল্যাব',
+        t2_desc: 'হেক্সাগোনাল সেলে ক্লিক করে কো-চ্যানেল দূরত্ব (D) দেখুন, ক্যাপাসিটি হিসাব করুন এবং সেল স্প্লিটিং ও সেক্টরিং পরীক্ষা করুন।',
+        t2_sub_a: 'A. হেক্সাগোনাল গ্রিড ও ক্যালকুলেটর',
+        t2_sub_b: 'B. সেল স্প্লিটিং ও সেক্টরিং',
+        hex_hint: 'যেকোনো সেলে ক্লিক করে Co-Channel Cells ও Reuse Distance (D) দেখুন',
+        calc_title: 'সেলুলার ক্যাপাসিটি ও রিইউজ ক্যালকুলেটর',
+        calc_bw: 'মোট স্পেকট্রাম ব্যান্ডউইথ (MHz)',
+        calc_chbw: 'ডুপ্লেক্স চ্যানেল ব্যান্ডউইথ (kHz)',
+        calc_rad: 'সেলের ব্যাসার্ধ (Radius, R)',
+        calc_cells: 'মোট বেস স্টেশন / সেল সংখ্যা (M)',
+        out_s: 'মোট চ্যানেল (S)',
+        out_k: 'প্রতি সেলে চ্যানেল (S/N)',
+        out_cap: 'মোট নেটওয়ার্ক ক্যাপাসিটি',
+        out_q: 'রিইউজ রেশিও (Q = √3N)',
+        out_d_lbl: 'কো-চ্যানেল দূরত্ব (D = R·√3N)',
+        why_hex_title: 'কেন সেলগুলো ষড়ভুজাকার (Hexagonal) হয়?',
+        shape_circle: 'বৃত্ত (Circle)',
+        shape_square: 'বর্গ (Square)',
+        shape_hex: 'ষড়ভুজ (Hexagon)',
+        split_title: '১. সেল স্প্লিটিং (Cell Splitting)',
+        split_desc: 'ব্যবহারকারী বাড়লে বড় ম্যাক্রোসেল ভেঙে ছোট মাইক্রো ও পিকোসেল তৈরি করা হয়।',
+        btn_split_on: 'সেল স্প্লিট করুন',
+        btn_split_off: 'ম্যাক্রোসেলে ফিরুন',
+        split_rad_lbl: 'ব্যাসার্ধ',
+        split_pow_lbl: 'ট্রান্সমিট পাওয়ার',
+        split_cap_lbl: 'ক্যাপাসিটি',
+        sec_title: '২. সেল সেক্টরিং (120° Sectoring)',
+        sec_desc: 'ডিরেকশনাল অ্যান্টেনা ব্যবহার করে কো-চ্যানেল ইন্টারফেরার ৬টি থেকে ২টিতে নামানো হয়।',
+        sec_cnt_lbl: 'সেক্টর',
+        sec_int_lbl: 'ইন্টারফেরার',
+        sec_sir_lbl: 'S/I রেশিও',
+        t3_title: 'কল হ্যান্ডওভার ল্যাব (Call Handover Simulator)',
+        t3_desc: 'গাড়িটি BTS-A থেকে BTS-B-এর দিকে চলার সময় সিগন্যাল (dBm) এবং হার্ড/সফট হ্যান্ডওভার সরাসরি দেখুন।',
+        ho_hard: 'Hard Handoff',
+        ho_soft: 'Soft Handoff',
+        ho_proper: 'সঠিক হ্যান্ডওভার',
+        ho_drop: 'কল ড্রপ (Call Drop)',
+        btn_play: '▶ চালু করুন',
+        btn_pause: '⏸ বিরতি',
+        btn_reset: 'রিসেট',
+        maho_title: 'MAHO (Mobile Assisted Handoff)',
+        maho_desc: 'মোবাইল ফোন নিজেই অব্যবহৃত TDMA স্লট দিয়ে পাশের টাওয়ারের সিগন্যাল (RSSI) মেপে রিপোর্ট করে।',
+        ho_types_title: 'হ্যান্ডওভারের ৪টি স্তর (Handover Hierarchy)',
+        t4_title: 'PABX ও নেটওয়ার্ক সুইচিং (Switching & Routing)',
+        t4_desc: 'অফিসের PABX ফোন সিস্টেম এবং মোবাইল কোর নেটওয়ার্ক (MSC/HLR/VLR) কিভাবে কল রাউট করে তা পরীক্ষা করুন।',
+        t4_sub_a: 'A. PABX সিমুলেটর',
+        t4_sub_b: 'B. মোবাইল কোর ও রোমিং',
+        pabx_btn1: '১. ইন্টারনাল কল (101→104)',
+        pabx_btn2: '২. আউটগোয়িং কল (9+Mobile)',
+        pabx_btn3: '৩. ইনকামিং + IVR',
+        pabx_btn4: '৪. কল হোল্ড ও ট্রান্সফার',
+        ivr_prompt: 'IVR কিপ্যাড চাপুন:',
+        pabx_what_title: 'PABX কিভাবে কাজ করে?',
+        pabx_what_desc: 'PABX (Private Automatic Branch Exchange) হলো একটি অফিস বা প্রতিষ্ঠানের নিজস্ব প্রাইভেট টেলিফোন সুইচিং সিস্টেম। এটি অল্প কিছু বাইরের লাইন (Trunk/SIP) ব্যবহার করে অফিসের শত শত এক্সটেনশন ফোনে সংযোগ দেয় এবং অভ্যন্তরীণ কল সম্পূর্ণ বিনামূল্যে পরিচালনা করে।',
+        gsm_map_title: 'মোবাইল কোর নেটওয়ার্ক (যেকোনো ব্লকে ক্লিক করুন)',
+        roam_title: 'রোমিং কল রাউটিং সিমুলেটর (Home vs Foreign MSC)',
+        roam_desc: 'প্রাপক রোমিং-এ থাকলে HLR ও VLR কিভাবে ৩ সেকেন্ডের মধ্যে কলটি খুঁজে বের করে তা দেখুন।',
+        btn_sim_roam: '📞 রোমিং কল সিমুলেট করুন',
+        t5_gen_title: 'মোবাইল নেটওয়ার্কের বিবর্তন (1G থেকে 5G)',
+        t5_gen_desc: 'যেকোনো প্রজন্মে ক্লিক করে তার গতি, প্রযুক্তি ও বৈশিষ্ট্য দেখুন।',
+        t5_fade_title: 'সিগন্যাল প্রোপাগেশন ও ফেডিং ল্যাব (Rician vs Rayleigh)',
+        t5_fade_desc: 'দূরত্ব ও ফ্রিকোয়েন্সি পরিবর্তন করে Free-Space Path Loss (dB) এবং লাইভ সিগন্যাল ওয়েভফর্ম দেখুন।',
+        fade_dist: 'দূরত্ব (Distance, d)',
+        fade_freq: 'ফ্রিকোয়েন্সি:',
+        footer_created: 'তৈরি করেছেন:',
+        disc_label: 'ডিসক্লেইমার (Disclaimer):',
+        disc_text: 'CellScope একটি শিক্ষামূলক ইন্টারেক্টিভ ভিজ্যুয়ালাইজেশন প্ল্যাটফর্ম, যা মোবাইল টাওয়ার, সেলুলার নেটওয়ার্ক, কল হ্যান্ডওভার এবং PABX সিস্টেমের মূল কার্যপ্রণালী সহজভাবে বোঝার জন্য তৈরি করা হয়েছে। বাস্তব টেলিকম নেটওয়ার্কের হার্ডওয়্যার, ফ্রিকোয়েন্সি ব্যান্ড এবং কনফিগারেশন অপারেটর ও অঞ্চলভেদে ভিন্ন হতে পারে।'
+      },
+      en: {
+        nav_tower: '1. Tower Explorer',
+        nav_cells: '2. Cells & Reuse',
+        nav_handover: '3. Handover Lab',
+        nav_pabx: '4. PABX & Core',
+        nav_gen: '5. 1G–5G & Fading',
+        hero_title: 'Explore How Mobile Networks & Towers Actually Work',
+        hero_subtitle: 'Interactively inspect every part of a cell tower, experiment with hexagonal frequency reuse, simulate live call handovers, test an office PABX system, and visualize wireless signal fading.',
+        t1_title: 'Tower Explorer — Click Any Part to Inspect',
+        t1_desc: 'Click the 6 glowing hotspots on the tower to learn what each component does, switch antenna coverage patterns, or animate a full voice call.',
+        t1_btn_flow: 'How a Voice Call Works',
+        btn_close: 'Close',
+        pill_antennas: '1. Cell Site Antennas',
+        pill_microwave: '2. Microwave Dish',
+        pill_cables: '3. Coaxial & Waveguide',
+        pill_bridge: '4. Cable Bridge',
+        pill_shelter: '5. BTS Shelter',
+        pill_fiber: '6. Optical Fiber',
+        xray_title: 'Inside the BTS Shelter (X-Ray View)',
+        xray_btn_open: 'Open X-Ray',
+        xray_btn_close: 'Close X-Ray',
+        rack_trx_lbl: 'Transceivers',
+        rack_dup_lbl: 'Duplexer',
+        rack_amp_lbl: 'Power Amp',
+        rack_deh_lbl: 'Dehydrator',
+        rack_cool_lbl: 'Cooling / AC',
+        rack_pow_lbl: 'UPS Battery',
+        t2_title: 'Cellular Grid & Frequency Reuse Lab',
+        t2_desc: 'Click any hexagonal cell to highlight Co-Channel Cells and Reuse Distance (D), calculate network capacity, and test Cell Splitting & Sectoring.',
+        t2_sub_a: 'A. Hex Grid & Calculator',
+        t2_sub_b: 'B. Splitting & Sectoring',
+        hex_hint: 'Click any cell to highlight Co-Channel Cells & Reuse Distance (D)',
+        calc_title: 'Cellular Capacity & Reuse Calculator',
+        calc_bw: 'Total Spectrum Bandwidth (MHz)',
+        calc_chbw: 'Duplex Channel Bandwidth (kHz)',
+        calc_rad: 'Cell Radius (R)',
+        calc_cells: 'Total Base Stations / Cells (M)',
+        out_s: 'Total Channels (S)',
+        out_k: 'Channels / Cell (S/N)',
+        out_cap: 'Total Network Capacity',
+        out_q: 'Reuse Ratio (Q = √3N)',
+        out_d_lbl: 'Reuse Distance (D = R·√3N)',
+        why_hex_title: 'Why Are Cellular Networks Modeled as Hexagons?',
+        shape_circle: 'Circle',
+        shape_square: 'Square',
+        shape_hex: 'Hexagon',
+        split_title: '1. Cell Splitting',
+        split_desc: 'Subdivides a congested Macrocell into smaller Microcells/Picocells to multiply user capacity.',
+        btn_split_on: 'Split Congested Cell',
+        btn_split_off: 'Reset to Macrocell',
+        split_rad_lbl: 'Radius',
+        split_pow_lbl: 'Transmit Power',
+        split_cap_lbl: 'Capacity',
+        sec_title: '2. Cell Sectoring (120°)',
+        sec_desc: 'Directional antennas cut first-tier co-channel interferers from 6 down to 2, boosting S/I ratio.',
+        sec_cnt_lbl: 'Sectors',
+        sec_int_lbl: 'Interferers',
+        sec_sir_lbl: 'S/I Ratio',
+        t3_title: 'Call Handover Lab (Live Simulator)',
+        t3_desc: 'Watch received signal strength (dBm) as a vehicle moves from BTS-A to BTS-B, and compare Hard vs Soft Handoff and Call Drops.',
+        ho_hard: 'Hard Handoff',
+        ho_soft: 'Soft Handoff',
+        ho_proper: 'Proper Handover',
+        ho_drop: 'Call Drop',
+        btn_play: '▶ Auto-Drive',
+        btn_pause: '⏸ Pause',
+        btn_reset: 'Reset',
+        maho_title: 'MAHO (Mobile Assisted Handoff)',
+        maho_desc: 'The phone uses idle TDMA timeslots to continuously measure RSSI of neighboring towers and report back.',
+        ho_types_title: '4 Types of Cellular Handover',
+        t4_title: 'PABX & Mobile Core Switching',
+        t4_desc: 'Simulate an office PABX telephone exchange with live IVR routing, and explore how MSC, HLR & VLR route roaming calls.',
+        t4_sub_a: 'A. PABX Simulator',
+        t4_sub_b: 'B. Mobile Core & Roaming',
+        pabx_btn1: '1. Internal Call (101→104)',
+        pabx_btn2: '2. Outgoing Trunk (9+Mobile)',
+        pabx_btn3: '3. Incoming + IVR',
+        pabx_btn4: '4. Call Hold & Transfer',
+        ivr_prompt: 'Press IVR Keypad:',
+        pabx_what_title: 'How Does a PABX Work?',
+        pabx_what_desc: 'A PABX (Private Automatic Branch Exchange) is a private telephone switching system inside an office or building. It shares a small number of external Trunk/SIP lines among hundreds of internal extensions and routes internal calls completely free.',
+        gsm_map_title: 'Mobile Core Architecture (Click Any Block)',
+        roam_title: 'Roaming Call Routing (Home vs Foreign MSC)',
+        roam_desc: 'See how HLR and VLR locate a roaming subscriber and connect a call in under 3 seconds.',
+        btn_sim_roam: '📞 Simulate Roaming Call',
+        t5_gen_title: 'Evolution of Mobile Networks (1G to 5G)',
+        t5_gen_desc: 'Click any generation to inspect its era, peak speed, core technology, and everyday impact.',
+        t5_fade_title: 'Signal Propagation & Fading Lab (Rician vs Rayleigh)',
+        t5_fade_desc: 'Adjust distance and frequency to observe Free-Space Path Loss (dB) and live multipath signal fading.',
+        fade_dist: 'Distance (d)',
+        fade_freq: 'Frequency:',
+        footer_created: 'Created by:',
+        disc_label: 'Disclaimer:',
+        disc_text: 'CellScope is an educational interactive visualization built to simplify how mobile towers, cellular architecture, handovers, and PABX systems operate. Real-world telecom hardware, frequency bands, and configurations vary across operators and regions.'
+      }
+    };
+
+    function applyLanguage(lang) {
+      currentLang = lang;
+      document.documentElement.lang = lang;
+
+      // Update Toggle Buttons
+      const bnBtn = document.getElementById('btnLangBn');
+      const enBtn = document.getElementById('btnLangEn');
+      if (lang === 'bn') {
+        bnBtn.className = 'px-3 py-1 rounded-full text-xs font-bold transition-all bg-cyan-500 text-slate-950 shadow-sm';
+        enBtn.className = 'px-3 py-1 rounded-full text-xs font-bold transition-all text-slate-400 hover:text-white';
+      } else {
+        enBtn.className = 'px-3 py-1 rounded-full text-xs font-bold transition-all bg-cyan-500 text-slate-950 shadow-sm';
+        bnBtn.className = 'px-3 py-1 rounded-full text-xs font-bold transition-all text-slate-400 hover:text-white';
+      }
+
+      // Translate all static data-i18n elements
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.dataset.i18n;
+        if (i18n[lang][key]) el.textContent = i18n[lang][key];
+      });
+
+      // Re-render dynamic panels
+      selectTowerPart(activeTowerPart);
+      selectBtsRack(activeBtsRack);
+      updateWhyHex(activeShape);
+      updateReuseCalc();
+      renderHoTypes();
+      drawHandover();
+      renderPabxDefault();
+      selectGsmBlock(activeGsmBlock);
+      renderRoamDefault();
+      selectGen(activeGen);
+    }
+
+    document.getElementById('btnLangBn').addEventListener('click', () => applyLanguage('bn'));
+    document.getElementById('btnLangEn').addEventListener('click', () => applyLanguage('en'));
+
+    // =========================================================================
+    // 2. TAB NAVIGATION
+    // =========================================================================
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll('.nav-btn').forEach(b => {
+          b.classList.remove('active', 'bg-cyan-500/20', 'text-cyan-300', 'border-cyan-400/50');
+          b.classList.add('bg-slate-800/70', 'text-slate-300', 'border-slate-700/60');
+        });
+        btn.classList.add('active', 'bg-cyan-500/20', 'text-cyan-300', 'border-cyan-400/50');
+        btn.classList.remove('bg-slate-800/70', 'text-slate-300', 'border-slate-700/60');
+
+        document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+        document.getElementById(target).classList.add('active');
+
+        setTimeout(() => {
+          if (target === 'tab-cells') { drawHexGrid(); drawSplitCanvas(); drawSectorCanvas(); }
+          if (target === 'tab-handover') { drawHandover(); }
+          if (target === 'tab-gen') { initFadingCanvas(); }
+        }, 30);
+      });
+    });
+
+    // =========================================================================
+    // 3. TAB 1: TOWER EXPLORER
+    // =========================================================================
+    let activeTowerPart = 'antennas';
+    let activeBtsRack = 'trx';
+
+    const towerParts = {
+      antennas: {
+        color: 'text-cyan-400',
+        bn: {
+          badge: 'PART 01 • RF RADIATOR',
+          title: 'সেল সাইট অ্যান্টেনা (Cell Site Antennas)',
+          desc: 'টাওয়ারের একদম উপরে বসানো এই অ্যান্টেনাগুলো সরাসরি মোবাইল ফোনের সাথে ইলেকট্রোম্যাগনেটিক ওয়েভ (EM Waves) আদান-প্রদান করে।',
+          bullets: [
+            '<strong>Omnidirectional (360°):</strong> চারদিকে সমানভাবে সিগন্যাল ছড়ায়; সাধারণত খোলা বা কম ঘনত্বের এলাকায় ব্যবহৃত হয়।',
+            '<strong>Directional Sector (120° / 60°):</strong> নির্দিষ্ট দিকে ফোকাস করে সিগন্যাল পাঠায়, ফলে ইন্টারফেরেন্স কমে এবং ক্যাপাসিটি বাড়ে।',
+            '<strong>Full Duplex:</strong> একই সময়ে কথা বলা ও শোনার জন্য আলাদা আপলিংক ও ডাউনলিংক ফ্রিকোয়েন্সি ব্যবহার করে।'
+          ]
+        },
+        en: {
+          badge: 'PART 01 • RF RADIATOR',
+          title: 'Cell Site Antennas (Sector / Omni)',
+          desc: 'Mounted at the top of the tower, these RF antennas directly transmit and receive electromagnetic waves to and from mobile phones.',
+          bullets: [
+            '<strong>Omnidirectional (360°):</strong> Radiates equally in all horizontal directions; ideal for rural or low-density coverage.',
+            '<strong>Directional Sector (120° / 60°):</strong> Focuses RF energy into narrow wedges, cutting co-channel interference and boosting capacity.',
+            '<strong>Full Duplex:</strong> Uses separate uplink and downlink frequency bands so users can talk and listen simultaneously.'
+          ]
+        }
+      },
+      microwave: {
+        color: 'text-amber-400',
+        bn: {
+          badge: 'PART 02 • WIRELESS BACKHAUL',
+          title: 'মাইক্রোওয়েভ ডিশ অ্যান্টেনা (Microwave Dish)',
+          desc: 'গোল ড্রামের মতো দেখতে এই অ্যান্টেনাগুলো পয়েন্ট-টু-পয়েন্ট ওয়্যারলেস লিংক তৈরি করে একটি টাওয়ারকে অন্য টাওয়ার বা BSC-এর সাথে যুক্ত করে।',
+          bullets: [
+            'যেখানে মাটির নিচে ফাইবার ক্যাবল নেওয়া কঠিন, সেখানে উচ্চ-গতির ডেটা পরিবহনে এটি ব্যবহৃত হয়।',
+            'দুটি ডিশের মাঝে সরাসরি <strong>Line-of-Sight (LOS)</strong> থাকা প্রয়োজন।'
+          ]
+        },
+        en: {
+          badge: 'PART 02 • WIRELESS BACKHAUL',
+          title: 'Microwave Dish Antenna',
+          desc: 'Drum-shaped directional antennas that establish high-capacity point-to-point wireless backhaul links to nearby towers or the BSC.',
+          bullets: [
+            'Essential in areas where laying underground optical fiber is difficult or expensive.',
+            'Operates at high microwave frequencies and requires a clear <strong>Line-of-Sight (LOS)</strong> path.'
+          ]
+        }
+      },
+      cables: {
+        color: 'text-sky-400',
+        bn: {
+          badge: 'PART 03 • TRANSMISSION LINE',
+          title: 'কো-অ্যাক্সিয়াল ক্যাবল ও ওয়েভগাইড',
+          desc: 'উপরের অ্যান্টেনা থেকে আরএফ (RF) সিগন্যাল নিচে BTS শেল্টারে নামিয়ে আনার জন্য বিশেষ শিল্ডেড লাইন ব্যবহৃত হয়।',
+          bullets: [
+            '<strong>Coaxial Feeder:</strong> সেল সাইট অ্যান্টেনা থেকে লো-লস সিগন্যাল পরিবহন করে।',
+            '<strong>Waveguide:</strong> মাইক্রোওয়েভ ডিশের উচ্চ-ফ্রিকোয়েন্সি সিগন্যালের জন্য ফাঁপা ধাতব নল।'
+          ]
+        },
+        en: {
+          badge: 'PART 03 • TRANSMISSION LINE',
+          title: 'Coaxial Cable & Waveguide',
+          desc: 'Heavy-duty shielded transmission lines that carry RF signals safely between top-mounted antennas and ground equipment.',
+          bullets: [
+            '<strong>Coaxial Feeder:</strong> Low-loss shielded cable connecting cellular panel antennas to the BTS.',
+            '<strong>Waveguide:</strong> Hollow metallic tube engineered to guide high-frequency microwave signals with minimal attenuation.'
+          ]
+        }
+      },
+      bridge: {
+        color: 'text-slate-300',
+        bn: {
+          badge: 'PART 04 • CABLE PROTECTION',
+          title: 'ক্যাবল ব্রিজ (Cable Bridge)',
+          desc: 'টাওয়ারের নিচ থেকে ইকুইপমেন্ট শেল্টার পর্যন্ত ভারী ক্যাবলগুলোকে নিরাপদে ও গুছিয়ে নিয়ে যাওয়ার উঁচু ধাতব ট্রে।',
+          bullets: [
+            'বৃষ্টি, রোদ, ইঁদুর এবং দুর্ঘটনাজনিত আঘাত থেকে ক্যাবলগুলোকে রক্ষা করে।',
+            'রক্ষণাবেক্ষণের সময় ইঞ্জিনিয়ারদের কাজ সহজ করে।'
+          ]
+        },
+        en: {
+          badge: 'PART 04 • CABLE PROTECTION',
+          title: 'Cable Bridge',
+          desc: 'An elevated metal tray structure that routes RF feeders, waveguides, and power cables from the tower base into the shelter.',
+          bullets: [
+            'Protects delicate cables from weather, physical damage, and ground moisture.',
+            'Keeps lines neatly organized for rapid maintenance and troubleshooting.'
+          ]
+        }
+      },
+      shelter: {
+        color: 'text-violet-400',
+        bn: {
+          badge: 'PART 05 • BASE TRANSCEIVER STATION',
+          title: 'BTS ইকুইপমেন্ট শেল্টার (Ground Cabin)',
+          desc: 'টাওয়ারের নিচে থাকা শীতাতপ নিয়ন্ত্রিত ক্যাবিন, যেখানে রেডিও সিগন্যাল প্রসেসিং, এনক্রিপশন ও অ্যামপ্লিফিকেশন হয়।',
+          bullets: [
+            'ভেতরে <strong>TRX, Duplexer, Power Amplifier, Dehydrator, AC ও Battery Backup</strong> থাকে।',
+            'নিচের <strong>X-Ray View</strong> খুলে ভেতরের প্রতিটি যন্ত্র দেখুন!'
+          ]
+        },
+        en: {
+          badge: 'PART 05 • BASE TRANSCEIVER STATION',
+          title: 'BTS Equipment Shelter',
+          desc: 'Climate-controlled ground cabin housing the radio processing hardware that powers the cell site.',
+          bullets: [
+            'Contains <strong>Transceivers (TRX), Duplexers, Amplifiers, Dehydrators, Cooling &amp; Backup Batteries</strong>.',
+            'Open the <strong>X-Ray View</strong> below to inspect every internal module!'
+          ]
+        }
+      },
+      fiber: {
+        color: 'text-emerald-400',
+        bn: {
+          badge: 'PART 06 • OPTICAL BACKHAUL',
+          title: 'অপটিক্যাল ফাইবার ব্যাকহল (Optical Fiber)',
+          desc: 'মোবাইল কল পুরোপুরি ওয়্যারলেস নয়! টাওয়ারে সিগন্যাল আলোক পালসে (Light Pulses) রূপান্তরিত হয়ে মাটির নিচের ফাইবার দিয়ে কোর নেটওয়ার্কে যায়।',
+          bullets: [
+            'অতি দ্রুত গতিতে এবং ন্যূনতম লসে ডেটা ও ভয়েস MSC-তে পৌঁছে দেয়।',
+            'সমুদ্রের তলদেশ দিয়ে আন্তর্জাতিক সংযোগও এই ফাইবারের মাধ্যমেই হয়।'
+          ]
+        },
+        en: {
+          badge: 'PART 06 • OPTICAL BACKHAUL',
+          title: 'Underground Optical Fiber',
+          desc: 'Mobile networks aren’t purely wireless! At the tower, RF signals convert into high-speed light pulses traveling through underground fiber.',
+          bullets: [
+            'Links the BTS to the core Mobile Switching Center (MSC) with ultra-low latency.',
+            'Connects across cities and undersea cables for seamless global calling and internet.'
+          ]
+        }
+      }
+    };
+
+    const btsRacks = {
+      trx: {
+        bn: '<strong>Transceivers (TRX):</strong> একই সাথে রেডিও সিগন্যাল পাঠানো ও গ্রহণ করার মূল ইউনিট। বেশি TRX মানে একসাথে বেশি কল ও ডেটা সাপোর্ট।',
+        en: '<strong>Transceivers (TRX):</strong> Core radio units that simultaneously transmit and receive signals. More TRX units allow more concurrent calls.'
+      },
+      duplexer: {
+        bn: '<strong>Duplexer (ডুপ্লেক্সার):</strong> একই অ্যান্টেনা ব্যবহার করে একই সময়ে সিগন্যাল পাঠানো (Uplink) ও গ্রহণ (Downlink) সম্ভব করে।',
+        en: '<strong>Duplexer:</strong> Specialized RF filter switch that lets a single antenna transmit and receive simultaneously without self-interference.'
+      },
+      amp: {
+        bn: '<strong>Power Amplifier:</strong> দুর্বল রেডিও সিগন্যালকে শক্তিশালী করে যাতে পুরো সেল জুড়ে পরিষ্কার নেটওয়ার্ক পাওয়া যায়।',
+        en: '<strong>Power Amplifier:</strong> Boosts weak RF signals to the required transmission power for reliable coverage across the cell.'
+      },
+      dehydrator: {
+        bn: '<strong>Dehydrator:</strong> ওয়েভগাইড ও কো-অ্যাক্সিয়াল ক্যাবলের ভেতরে শুষ্ক বাতাস পাম্প করে আর্দ্রতা দূর করে, যাতে সিগন্যাল লস না হয়।',
+        en: '<strong>Dehydrator:</strong> Pumps dry air into waveguides and coaxial lines to prevent moisture buildup that would degrade RF signals.'
+      },
+      cooling: {
+        bn: '<strong>Cooling / AC Unit:</strong> ২৪ ঘণ্টা চালু থাকা রেডিও হার্ডওয়্যারগুলোকে অতিরিক্ত গরম হওয়া থেকে রক্ষা করে।',
+        en: '<strong>Cooling / AC Unit:</strong> Maintains optimal temperature inside the cabin so 24/7 radio hardware never overheats.'
+      },
+      power: {
+        bn: '<strong>UPS &amp; Battery Bank:</strong> বিদ্যুৎ চলে গেলেও যাতে মোবাইল টাওয়ার ও জরুরি কল সচল থাকে, সেজন্য ব্যাকআপ পাওয়ার সরবরাহ করে।',
+        en: '<strong>UPS &amp; Battery Bank:</strong> Keeps the cell tower online and emergency calls working during grid power outages.'
+      }
+    };
+
+    function selectTowerPart(key) {
+      activeTowerPart = key;
+      const item = towerParts[key];
+      const d = item[currentLang];
+
+      document.querySelectorAll('.tower-part').forEach(el => el.classList.remove('selected'));
+      const svgEl = document.querySelector(`.tower-part[data-part="${key}"]`);
+      if (svgEl) svgEl.classList.add('selected');
+
+      document.querySelectorAll('.part-pill').forEach(p => {
+        p.classList.remove('active', 'bg-cyan-500/20', 'text-cyan-300', 'border-cyan-400/50');
+        p.classList.add('bg-slate-800/80', 'text-slate-300', 'border-slate-700');
+      });
+      const pill = document.querySelector(`.part-pill[data-part="${key}"]`);
+      if (pill) {
+        pill.classList.add('active', 'bg-cyan-500/20', 'text-cyan-300', 'border-cyan-400/50');
+        pill.classList.remove('bg-slate-800/80', 'text-slate-300', 'border-slate-700');
+      }
+
+      document.getElementById('towerInspector').innerHTML = `
+        <div class="text-[11px] font-mono uppercase tracking-wider ${item.color} font-bold mb-1">${d.badge}</div>
+        <h3 class="text-lg font-bold text-white mb-2">${d.title}</h3>
+        <p class="text-sm text-slate-300 leading-relaxed mb-3">${d.desc}</p>
+        <ul class="space-y-2 text-xs sm:text-sm text-slate-300">
+          ${d.bullets.map(b => `<li class="flex gap-2"><span class="${item.color} mt-0.5">▸</span><span>${b}</span></li>`).join('')}
+        </ul>
+      `;
+
+      if (key === 'shelter') {
+        document.getElementById('xrayBody').classList.remove('hidden');
+        document.getElementById('btnToggleXray').textContent = i18n[currentLang].xray_btn_close;
+      }
+    }
+
+    function selectBtsRack(key) {
+      activeBtsRack = key;
+      document.querySelectorAll('.bts-rack-btn').forEach(b => {
+        b.classList.remove('bg-violet-500/20', 'border-violet-400/60');
+        b.classList.add('bg-slate-800/80', 'border-slate-700');
+      });
+      const active = document.querySelector(`.bts-rack-btn[data-rack="${key}"]`);
+      if (active) {
+        active.classList.add('bg-violet-500/20', 'border-violet-400/60');
+        active.classList.remove('bg-slate-800/80', 'border-slate-700');
+      }
+      document.getElementById('btsRackDetail').innerHTML = btsRacks[key][currentLang];
+    }
+
+    document.querySelectorAll('.hotspot-pin, .tower-part, .part-pill').forEach(el => {
+      el.addEventListener('click', () => selectTowerPart(el.dataset.part));
+    });
+    document.querySelectorAll('.bts-rack-btn').forEach(btn => {
+      btn.addEventListener('click', () => selectBtsRack(btn.dataset.rack));
+    });
+    document.getElementById('btnToggleXray').addEventListener('click', (e) => {
+      const body = document.getElementById('xrayBody');
+      const isHidden = body.classList.toggle('hidden');
+      e.target.textContent = isHidden ? i18n[currentLang].xray_btn_open : i18n[currentLang].xray_btn_close;
+    });
+
+    // Coverage Pattern Switcher (360 / 120 / 60)
+    document.querySelectorAll('.pat-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const pat = btn.dataset.pat;
+        document.querySelectorAll('.pat-btn').forEach(b => {
+          b.classList.remove('active', 'bg-cyan-500/20', 'text-cyan-300', 'border', 'border-cyan-400/40');
+          b.classList.add('text-slate-400');
+        });
+        btn.classList.add('active', 'bg-cyan-500/20', 'text-cyan-300', 'border', 'border-cyan-400/40');
+        btn.classList.remove('text-slate-400');
+
+        ['360', '120', '60'].forEach(p => {
+          document.getElementById(`pattern${p}`).classList.toggle('hidden', p !== pat);
+        });
+      });
+    });
+
+    // 5-Step Voice Call Flow Animation
+    const voiceFlowSteps = {
+      bn: [
+        { part: 'antennas', text: 'ধাপ ১: কলার কথা বলেন → ফোনের মাইক্রোফোন কণ্ঠস্বরকে ডিজিটাল 0 ও 1-এ রূপান্তর করে → অ্যান্টেনা EM Wave পাঠায়।' },
+        { part: 'cables', text: 'ধাপ ২: নিকটস্থ সেল টাওয়ার EM Wave গ্রহণ করে এবং উচ্চ-গতির আলোক পালসে (Light Pulses) রূপান্তর করে নিচে পাঠায়।' },
+        { part: 'shelter', text: 'ধাপ ৩: BTS শেল্টার সিগন্যাল প্রসেস ও এনক্রিপ্ট করে → মাটির নিচের অপটিক্যাল ফাইবার দিয়ে MSC-তে পাঠায়।' },
+        { part: 'fiber', text: 'ধাপ ৪: MSC প্রাপকের বর্তমান সেল খুঁজে বের করে এবং আলোক পালসগুলো গন্তব্য টাওয়ারে রাউট করে।' },
+        { part: 'antennas', text: 'ধাপ ৫: গন্তব্য টাওয়ার আবার EM Wave ছড়ায় → প্রাপকের ফোন 0 ও 1 ডিকোড করে স্পিকারে পরিষ্কার কণ্ঠস্বর শোনায়!' }
+      ],
+      en: [
+        { part: 'antennas', text: 'Step 1: Caller speaks → Phone Mic converts voice to digital 0s & 1s → Antenna radiates EM waves.' },
+        { part: 'cables', text: 'Step 2: Origin Cell Tower catches EM waves → converts them into high-frequency light pulses down the tower.' },
+        { part: 'shelter', text: 'Step 3: BTS Shelter processes & encrypts the signal → sends it via underground Optical Fiber to the MSC.' },
+        { part: 'fiber', text: 'Step 4: MSC locates the receiver’s cell → routes the light pulses to the Destination Tower.' },
+        { part: 'antennas', text: 'Step 5: Destination Tower radiates EM waves → Receiver’s phone decodes 0s & 1s back into clear voice!' }
+      ]
+    };
+    let callFlowTimer = null;
+    document.getElementById('btnAnimateCallFlow').addEventListener('click', () => {
+      clearInterval(callFlowTimer);
+      document.getElementById('callFlowBanner').classList.remove('hidden');
+      let idx = 0;
+      const run = () => {
+        const list = voiceFlowSteps[currentLang];
+        const s = list[idx];
+        document.getElementById('callFlowStepBadge').textContent = `STEP ${idx + 1} / ${list.length}`;
+        document.getElementById('callFlowText').textContent = s.text;
+        document.getElementById('callFlowProgress').style.width = `${((idx + 1) / list.length) * 100}%`;
+        selectTowerPart(s.part);
+        idx++;
+        if (idx >= list.length) clearInterval(callFlowTimer);
+      };
+      run();
+      callFlowTimer = setInterval(run, 2600);
+    });
+    document.getElementById('btnStopCallFlow').addEventListener('click', () => {
+      clearInterval(callFlowTimer);
+      document.getElementById('callFlowBanner').classList.add('hidden');
+    });
+
+    // =========================================================================
+    // 4. TAB 2: CELLULAR GRID, FREQUENCY REUSE, SPLITTING & SECTORING
+    // =========================================================================
+    document.getElementById('btnSubReuse').addEventListener('click', (e) => {
+      document.getElementById('subReuseView').classList.remove('hidden');
+      document.getElementById('subSplitView').classList.add('hidden');
+      e.target.classList.add('bg-cyan-500/20', 'text-cyan-300', 'border', 'border-cyan-400/40');
+      document.getElementById('btnSubSplit').classList.remove('bg-cyan-500/20', 'text-cyan-300', 'border', 'border-cyan-400/40');
+      setTimeout(drawHexGrid, 20);
+    });
+    document.getElementById('btnSubSplit').addEventListener('click', (e) => {
+      document.getElementById('subReuseView').classList.add('hidden');
+      document.getElementById('subSplitView').classList.remove('hidden');
+      e.target.classList.add('bg-cyan-500/20', 'text-cyan-300', 'border', 'border-cyan-400/40');
+      document.getElementById('btnSubReuse').classList.remove('bg-cyan-500/20', 'text-cyan-300', 'border', 'border-cyan-400/40');
+      setTimeout(() => { drawSplitCanvas(); drawSectorCanvas(); }, 20);
+    });
+
+    let clusterN = 7, selectedFreqIdx = 0, hexCells = [], activeShape = 'hex';
+    const freqColors = ['#06b6d4','#10b981','#f59e0b','#8b5cf6','#f43f5e','#38bdf8','#84cc16','#ec4899','#fb923c','#6366f1','#14b8a6','#eab308'];
+    const freqLetters = ['A','B','C','D','E','F','G','H','I','J','K','L'];
+    const clusterIJ = { 3: { i: 1, j: 1 }, 4: { i: 2, j: 0 }, 7: { i: 2, j: 1 }, 12: { i: 2, j: 2 } };
+
+    function getHexGroup(q, r, N) {
+      if (N === 3) return ((q - r) % 3 + 3) % 3;
+      if (N === 4) return (((q % 2) + 2) % 2) * 2 + (((r % 2) + 2) % 2);
+      if (N === 7) return ((q + 2 * r) % 7 + 7) % 7;
+      return (((q % 4) + 4) % 4) + (((r % 3) + 3) % 3) * 4;
+    }
+
+    function drawHexGrid() {
+      const canvas = document.getElementById('hexCanvas');
+      if (!canvas || !canvas.parentElement) return;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      if (rect.width === 0) return;
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const W = rect.width, H = rect.height;
+      const size = Math.min(W, H) / 11.5;
+      const cx = W / 2, cy = H / 2;
+      hexCells = [];
+
+      for (let q = -4; q <= 4; q++) {
+        for (let r = -4; r <= 4; r++) {
+          if (Math.abs(q + r) > 4) continue;
+          const x = cx + size * (Math.sqrt(3) * q + (Math.sqrt(3) / 2) * r);
+          const y = cy + size * (1.5 * r);
+          if (x < -size || x > W + size || y < -size || y > H + size) continue;
+          hexCells.push({ q, r, x, y, g: getHexGroup(q, r, clusterN) });
+        }
+      }
+
+      const coCells = [];
+      hexCells.forEach(cell => {
+        const isCo = cell.g === selectedFreqIdx;
+        if (isCo) coCells.push(cell);
+        ctx.beginPath();
+        for (let k = 0; k < 6; k++) {
+          const a = (Math.PI / 180) * (60 * k - 30);
+          const px = cell.x + (size - 1.5) * Math.cos(a);
+          const py = cell.y + (size - 1.5) * Math.sin(a);
+          k === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        const col = freqColors[cell.g % freqColors.length];
+        ctx.fillStyle = isCo ? col + '55' : col + '18';
+        ctx.fill();
+        ctx.strokeStyle = isCo ? col : '#334155';
+        ctx.lineWidth = isCo ? 2.5 : 1;
+        ctx.stroke();
+
+        ctx.fillStyle = isCo ? '#ffffff' : '#94a3b8';
+        ctx.font = `${isCo ? 'bold ' : ''}12px "JetBrains Mono", monospace`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(freqLetters[cell.g], cell.x, cell.y);
+      });
+
+      if (coCells.length >= 2) {
+        coCells.sort((a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy));
+        const origin = coCells[0];
+        let nearest = coCells[1], minDist = Infinity;
+        for (let k = 1; k < coCells.length; k++) {
+          const d = Math.hypot(coCells[k].x - origin.x, coCells[k].y - origin.y);
+          if (d < minDist) { minDist = d; nearest = coCells[k]; }
+        }
+        ctx.beginPath();
+        ctx.moveTo(origin.x, origin.y);
+        ctx.lineTo(nearest.x, nearest.y);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 4]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const mx = (origin.x + nearest.x) / 2, my = (origin.y + nearest.y) / 2;
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(mx - 18, my - 10, 36, 20);
+        ctx.strokeStyle = '#06b6d4';
+        ctx.strokeRect(mx - 18, my - 10, 36, 20);
+        ctx.fillStyle = '#22d3ee';
+        ctx.font = 'bold 11px "JetBrains Mono"';
+        ctx.fillText('D', mx, my);
+      }
+    }
+
+    document.getElementById('hexCanvas').addEventListener('click', (e) => {
+      const rect = e.target.getBoundingClientRect();
+      const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+      let closest = null, minD = Infinity;
+      hexCells.forEach(c => {
+        const d = Math.hypot(c.x - mx, c.y - my);
+        if (d < minD) { minD = d; closest = c; }
+      });
+      if (closest && minD < 36) { selectedFreqIdx = closest.g; drawHexGrid(); }
+    });
+
+    function updateReuseCalc() {
+      const bw = parseFloat(document.getElementById('sliderTotalBw').value);
+      const ch = parseFloat(document.getElementById('sliderChBw').value);
+      const R = parseFloat(document.getElementById('sliderRadius').value);
+      const M = parseInt(document.getElementById('sliderCellsM').value, 10);
+
+      document.getElementById('valTotalBw').textContent = `${bw} MHz`;
+      document.getElementById('valChBw').textContent = `${ch} kHz`;
+      document.getElementById('valRadius').textContent = `${R.toFixed(1)} km`;
+      document.getElementById('valCellsM').textContent = `${M}`;
+
+      const S = Math.floor((bw * 1000) / ch);
+      const k = Math.floor(S / clusterN);
+      const Q = Math.sqrt(3 * clusterN);
+      const D = R * Q;
+
+      document.getElementById('outTotalS').textContent = S;
+      document.getElementById('outPerCell').textContent = k;
+      document.getElementById('outNetCap').textContent = (k * M).toLocaleString();
+      document.getElementById('outQ').textContent = Q.toFixed(2);
+      document.getElementById('outD').textContent = `${D.toFixed(2)} km`;
+      document.getElementById('outReuseFactor').textContent = `Reuse Factor: 1/${clusterN} (${(1 / clusterN).toFixed(3)})`;
+
+      const ij = clusterIJ[clusterN];
+      document.getElementById('hexFormulaNote').textContent = currentLang === 'bn'
+        ? `N = i² + i·j + j² = ${ij.i}² + ${ij.i}·${ij.j} + ${ij.j}² = ${clusterN} | একই রঙের সেলগুলো একই ফ্রিকোয়েন্সি ব্যান্ড ব্যবহার করে।`
+        : `N = i² + i·j + j² = ${ij.i}² + ${ij.i}·${ij.j} + ${ij.j}² = ${clusterN} | Matching colored cells reuse the same frequency band.`;
+    }
+
+    document.querySelectorAll('.cluster-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        clusterN = parseInt(btn.dataset.n, 10);
+        selectedFreqIdx = 0;
+        document.querySelectorAll('.cluster-btn').forEach(b => {
+          b.classList.remove('active', 'bg-cyan-500/25', 'text-cyan-300', 'border-cyan-400');
+          b.classList.add('bg-slate-800', 'text-slate-300', 'border-slate-700');
+        });
+        btn.classList.add('active', 'bg-cyan-500/25', 'text-cyan-300', 'border-cyan-400');
+        btn.classList.remove('bg-slate-800', 'text-slate-300', 'border-slate-700');
+        updateReuseCalc();
+        drawHexGrid();
+      });
+    });
+    ['sliderTotalBw', 'sliderChBw', 'sliderRadius', 'sliderCellsM'].forEach(id => {
+      document.getElementById(id).addEventListener('input', updateReuseCalc);
+    });
+
+    const whyHexCopy = {
+      circle: {
+        bn: '<strong>বৃত্ত (Circle):</strong> একটি অ্যান্টেনার আদর্শ কভারেজ বৃত্তাকার হলেও, অনেকগুলো বৃত্ত পাশাপাশি বসালে মাঝখানে ফাঁকা জায়গা (Coverage Gaps) অথবা অতিরিক্ত ওভারল্যাপ তৈরি হয়।',
+        en: '<strong>Circle:</strong> Although ideal radio coverage is circular, tiling circles across a map inevitably leaves dead-zone gaps or excessive overlapping regions.'
+      },
+      square: {
+        bn: '<strong>বর্গক্ষেত্র (Square):</strong> বর্গক্ষেত্র ফাঁকা ছাড়াই বসানো যায়, কিন্তু কেন্দ্র থেকে চারপাশের প্রতিবেশী টাওয়ারগুলোর দূরত্ব সমান থাকে না (কোণার প্রতিবেশী √2 গুণ দূরে), ফলে হ্যান্ডওভার জটিল হয়।',
+        en: '<strong>Square:</strong> Squares tile without gaps, but diagonal neighbors are √2 times farther away than side neighbors, making handover and interference uneven.'
+      },
+      hex: {
+        bn: '<strong>ষড়ভুজ (Hexagon):</strong> কোনো ফাঁকা বা ওভারল্যাপ ছাড়াই পুরো এলাকা ঢেকে দেয়, বৃত্তের সবচেয়ে কাছাকাছি সর্বাধিক এলাকা কভার করে এবং পার্শ্ববর্তী ৬টি টাওয়ারের দূরত্ব সমান (Equidistant) রাখে।',
+        en: '<strong>Hexagon:</strong> Tiles seamlessly with zero gaps, covers the largest area closest to a circle, and keeps all 6 neighboring base stations equidistant for smooth handovers.'
+      }
+    };
+    function updateWhyHex(shape) {
+      activeShape = shape;
+      document.querySelectorAll('.shape-btn').forEach(b => {
+        b.classList.remove('active', 'bg-cyan-500/25', 'text-cyan-300');
+        b.classList.add('text-slate-400');
+      });
+      const active = document.querySelector(`.shape-btn[data-shape="${shape}"]`);
+      if (active) { active.classList.add('active', 'bg-cyan-500/25', 'text-cyan-300'); active.classList.remove('text-slate-400'); }
+      document.getElementById('whyHexText').innerHTML = whyHexCopy[shape][currentLang];
+    }
+    document.querySelectorAll('.shape-btn').forEach(b => b.addEventListener('click', () => updateWhyHex(b.dataset.shape)));
+
+    // Cell Splitting & Sectoring Canvases
+    let isCellSplit = false, sectorAngle = 360;
+    function drawSplitCanvas() {
+      const canvas = document.getElementById('splitCanvas');
+      if (!canvas || !canvas.parentElement) return;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      if (rect.width === 0) return;
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr; canvas.height = rect.height * dpr;
+      const ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr);
+      const W = rect.width, H = rect.height, cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.36;
+
+      const drawH = (x, y, rad, fill, stroke, lw = 2) => {
+        ctx.beginPath();
+        for (let k = 0; k < 6; k++) {
+          const a = (Math.PI / 180) * (60 * k - 30);
+          k === 0 ? ctx.moveTo(x + rad * Math.cos(a), y + rad * Math.sin(a)) : ctx.lineTo(x + rad * Math.cos(a), y + rad * Math.sin(a));
+        }
+        ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke();
+      };
+
+      drawH(cx, cy, R, 'rgba(6, 182, 212, 0.12)', '#06b6d4', 2.5);
+      if (!isCellSplit) {
+        ctx.fillStyle = '#06b6d4'; ctx.beginPath(); ctx.arc(cx, cy, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 12px "JetBrains Mono"'; ctx.textAlign = 'center';
+        ctx.fillText('Macrocell (1 BS)', cx, cy + 22);
+      } else {
+        const rS = R * 0.37;
+        drawH(cx, cy, rS, 'rgba(16, 185, 129, 0.3)', '#10b981', 2);
+        ctx.fillStyle = '#34d399'; ctx.beginPath(); ctx.arc(cx, cy, 3.5, 0, Math.PI * 2); ctx.fill();
+        for (let k = 0; k < 6; k++) {
+          const a = (Math.PI / 180) * (60 * k);
+          const nx = cx + rS * Math.sqrt(3) * Math.cos(a), ny = cy + rS * Math.sqrt(3) * Math.sin(a);
+          drawH(nx, ny, rS, 'rgba(16, 185, 129, 0.2)', '#10b981', 1.5);
+          ctx.fillStyle = '#34d399'; ctx.beginPath(); ctx.arc(nx, ny, 3.5, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    }
+    document.getElementById('btnToggleSplit').addEventListener('click', (e) => {
+      isCellSplit = !isCellSplit;
+      e.target.textContent = isCellSplit ? i18n[currentLang].btn_split_off : i18n[currentLang].btn_split_on;
+      document.getElementById('splitRadiusText').textContent = isCellSplit ? 'R / 2' : 'R';
+      document.getElementById('splitPowerText').textContent = isCellSplit ? 'P_t1/16 (-12dB)' : 'P_t1 (100%)';
+      document.getElementById('splitCapText').textContent = isCellSplit ? '4x+ High' : '1x';
+      drawSplitCanvas();
+    });
+
+    function drawSectorCanvas() {
+      const canvas = document.getElementById('sectorCanvas');
+      if (!canvas || !canvas.parentElement) return;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      if (rect.width === 0) return;
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr; canvas.height = rect.height * dpr;
+      const ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr);
+      const W = rect.width, H = rect.height, cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.34;
+
+      ctx.beginPath(); ctx.arc(cx, cy, R * 0.55, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(6, 182, 212, 0.14)'; ctx.fill(); ctx.strokeStyle = '#06b6d4'; ctx.lineWidth = 2; ctx.stroke();
+
+      if (sectorAngle < 360) {
+        const rad = (sectorAngle * Math.PI) / 180;
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R * 0.55, -rad / 2, rad / 2); ctx.closePath();
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.35)'; ctx.fill(); ctx.strokeStyle = '#10b981'; ctx.stroke();
+      }
+      const cnt = sectorAngle === 360 ? 6 : (sectorAngle === 120 ? 2 : 1);
+      for (let k = 0; k < 6; k++) {
+        const a = (k * 60) * Math.PI / 180;
+        const ix = cx + R * 1.15 * Math.cos(a), iy = cy + R * 1.15 * Math.sin(a);
+        const active = k < cnt;
+        if (active) {
+          ctx.beginPath(); ctx.moveTo(ix, iy); ctx.lineTo(cx, cy);
+          ctx.strokeStyle = 'rgba(244, 63, 94, 0.65)'; ctx.setLineDash([4, 4]); ctx.lineWidth = 1.5; ctx.stroke(); ctx.setLineDash([]);
+        }
+        ctx.beginPath(); ctx.arc(ix, iy, 12, 0, Math.PI * 2);
+        ctx.fillStyle = active ? 'rgba(244, 63, 94, 0.35)' : 'rgba(51, 65, 85, 0.5)'; ctx.fill();
+        ctx.strokeStyle = active ? '#f43f5e' : '#64748b'; ctx.stroke();
+        ctx.fillStyle = active ? '#fda4af' : '#94a3b8'; ctx.font = 'bold 10px "JetBrains Mono"'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(`I${k + 1}`, ix, iy);
+      }
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 11px "JetBrains Mono"'; ctx.textAlign = 'center'; ctx.fillText('BS', cx, cy);
+    }
+    document.querySelectorAll('.sector-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        sectorAngle = parseInt(btn.dataset.sector, 10);
+        document.querySelectorAll('.sector-btn').forEach(b => { b.classList.remove('active', 'bg-cyan-500/25', 'text-cyan-300'); b.classList.add('text-slate-400'); });
+        btn.classList.add('active', 'bg-cyan-500/25', 'text-cyan-300'); btn.classList.remove('text-slate-400');
+        document.getElementById('secCountText').textContent = sectorAngle === 360 ? '1 (Omni)' : (sectorAngle === 120 ? '3' : '6');
+        document.getElementById('secInterfText').textContent = sectorAngle === 360 ? '6' : (sectorAngle === 120 ? '2' : '1');
+        document.getElementById('secSirText').textContent = sectorAngle === 360 ? '17.0 dB' : (sectorAngle === 120 ? '24.2 dB' : '29.0 dB');
+        drawSectorCanvas();
+      });
+    });
+
+    // =========================================================================
+    // 5. TAB 3: CALL HANDOVER LAB
+    // =========================================================================
+    let carPos = 15, hoType = 'hard', hoScenario = 'proper', hoPlaying = false, hoSpeed = 1;
+
+    function getBS1dBm(p) { return -58 - p * 0.48; }
+    function getBS2dBm(p) { return -106 + p * 0.48; }
+
+    function renderHoTypes() {
+      const list = currentLang === 'bn' ? [
+        ['১. Intra-BTS', 'একই টাওয়ারে থেকে শুধু ফ্রিকোয়েন্সি বা টাইম স্লট পরিবর্তন হয়।'],
+        ['২. Inter-BTS (Intra-BSC)', 'একই BSC-এর অধীনে এক টাওয়ার থেকে পাশের টাওয়ারে কল যায়।'],
+        ['৩. Inter-BSC', 'এক BSC এলাকা থেকে অন্য BSC এলাকায় গেলে MSC হ্যান্ডওভার করে।'],
+        ['৪. Inter-MSC', 'সম্পূর্ণ ভিন্ন MSC নেটওয়ার্ক এলাকায় গেলে দুটি MSC মিলে কল স্থানান্তর করে।']
+      ] : [
+        ['1. Intra-BTS', 'Switches frequency channel or timeslot within the exact same tower.'],
+        ['2. Inter-BTS (Intra-BSC)', 'Transfers call between two towers controlled by the same BSC.'],
+        ['3. Inter-BSC', 'Moves call across different BSC areas; coordinated by the MSC.'],
+        ['4. Inter-MSC', 'Hands over an active call between two separate MSC network regions.']
+      ];
+      document.getElementById('hoTypesList').innerHTML = list.map(([t, d]) => `
+        <div class="p-2.5 rounded-xl bg-slate-900/80 border border-slate-700/70">
+          <div class="font-bold text-white">${t}</div>
+          <div class="text-slate-400 mt-0.5">${d}</div>
+        </div>
+      `).join('');
+    }
+
+    function drawHandover() {
+      const canvas = document.getElementById('handoverCanvas');
+      if (!canvas || !canvas.parentElement) return;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      if (rect.width === 0) return;
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr; canvas.height = rect.height * dpr;
+      const ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr);
+      const W = rect.width, H = rect.height;
+
+      const bs1X = W * 0.16, bs2X = W * 0.84, towerY = 92;
+      const carX = bs1X + (bs2X - bs1X) * (carPos / 100), carY = 108;
+      const p1 = getBS1dBm(carPos), p2 = getBS2dBm(carPos);
+      const pMin = -98, pThresh = hoScenario === 'proper' ? -84 : -96;
+      const delta = pThresh - pMin;
+
+      let status = '', dot = 'bg-emerald-400', link1 = false, link2 = false, dropped = false;
+      if (hoScenario === 'drop' && carPos > 76) {
+        dropped = true; dot = 'bg-rose-500 animate-ping';
+        status = currentLang === 'bn' ? '⚠️ কল ড্রপ! Δ খুব কম থাকায় সিগন্যাল P_B-এর নিচে নেমে গেছে।' : '⚠️ CALL DROPPED! Signal fell below P_B before handover completed.';
+      } else if (hoType === 'hard') {
+        if (carPos < 48) { link1 = true; status = currentLang === 'bn' ? 'সংযুক্ত: BTS-A — কল চালু আছে' : 'Connected: BTS-A — Call Active'; }
+        else if (carPos <= 52) { dot = 'bg-amber-400 animate-pulse'; status = currentLang === 'bn' ? '⚡ Hard Handoff (Break-Before-Make): সুইচ হচ্ছে...' : '⚡ Hard Handoff (Break-Before-Make): Switching...'; }
+        else { link2 = true; status = currentLang === 'bn' ? 'সংযুক্ত: BTS-B — হ্যান্ডওভার সফল!' : 'Connected: BTS-B — Handover Complete!'; }
+      } else {
+        if (carPos < 38) { link1 = true; status = currentLang === 'bn' ? 'সংযুক্ত: BTS-A — কল চালু আছে' : 'Connected: BTS-A — Call Active'; }
+        else if (carPos <= 62) { link1 = true; link2 = true; dot = 'bg-violet-400 animate-pulse'; status = currentLang === 'bn' ? '🔗 Soft Handoff (Make-Before-Break): উভয় টাওয়ারেই সংযুক্ত!' : '🔗 Soft Handoff (Make-Before-Break): Dual Parallel Link!'; }
+        else { link2 = true; status = currentLang === 'bn' ? 'সংযুক্ত: BTS-B — বিরতিহীন সফট হ্যান্ডওভার সফল!' : 'Connected: BTS-B — Seamless Soft Handover!'; }
+      }
+
+      document.getElementById('hoStatusText').textContent = status;
+      document.getElementById('hoStatusDot').className = `w-3 h-3 rounded-full ${dot}`;
+      document.getElementById('mahoBs1').textContent = `${p1.toFixed(1)} dBm`;
+      document.getElementById('mahoBs2').textContent = `${p2.toFixed(1)} dBm`;
+
+      // Cells
+      ctx.beginPath(); ctx.arc(bs1X, towerY, W * 0.38, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(6, 182, 212, 0.07)'; ctx.fill(); ctx.strokeStyle = 'rgba(6, 182, 212, 0.25)'; ctx.stroke();
+      ctx.beginPath(); ctx.arc(bs2X, towerY, W * 0.38, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(16, 185, 129, 0.07)'; ctx.fill(); ctx.strokeStyle = 'rgba(16, 185, 129, 0.25)'; ctx.stroke();
+
+      ctx.fillStyle = '#1e293b'; ctx.fillRect(20, 116, W - 40, 12);
+
+      const drawT = (x, lbl, col) => {
+        ctx.strokeStyle = col; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(x - 10, 116); ctx.lineTo(x, 54); ctx.lineTo(x + 10, 116); ctx.stroke();
+        ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, 52, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.font = 'bold 11px "JetBrains Mono"'; ctx.textAlign = 'center'; ctx.fillText(lbl, x, 38);
+      };
+      drawT(bs1X, 'BTS-A', '#06b6d4');
+      drawT(bs2X, 'BTS-B', '#10b981');
+
+      if (link1) { ctx.beginPath(); ctx.moveTo(bs1X, 54); ctx.lineTo(carX, carY); ctx.strokeStyle = '#06b6d4'; ctx.lineWidth = 2.5; ctx.setLineDash([6, 4]); ctx.stroke(); ctx.setLineDash([]); }
+      if (link2) { ctx.beginPath(); ctx.moveTo(bs2X, 54); ctx.lineTo(carX, carY); ctx.strokeStyle = '#10b981'; ctx.lineWidth = 2.5; ctx.setLineDash([6, 4]); ctx.stroke(); ctx.setLineDash([]); }
+
+      ctx.fillStyle = dropped ? '#f43f5e' : '#f59e0b';
+      ctx.beginPath(); ctx.roundRect(carX - 18, carY - 6, 36, 14, 4); ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath(); ctx.arc(carX - 10, carY + 8, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(carX + 10, carY + 8, 4, 0, Math.PI * 2); ctx.fill();
+
+      // dBm Graph
+      const gTop = 158, gBot = H - 24, gLeft = 56, gRight = W - 18;
+      const gW = gRight - gLeft, gH = gBot - gTop;
+      const mapY = (dbm) => gTop + ((-52 - dbm) / 60) * gH;
+
+      ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(gLeft, gTop); ctx.lineTo(gLeft, gBot); ctx.lineTo(gRight, gBot); ctx.stroke();
+
+      ctx.fillStyle = '#94a3b8'; ctx.font = '10px "JetBrains Mono"'; ctx.textAlign = 'right';
+      [-60, -80, -98, -110].forEach(v => ctx.fillText(`${v}`, gLeft - 6, mapY(v) + 3));
+
+      const yPA = mapY(pThresh), yPB = mapY(pMin);
+      ctx.strokeStyle = '#a78bfa'; ctx.setLineDash([5, 4]);
+      ctx.beginPath(); ctx.moveTo(gLeft, yPA); ctx.lineTo(gRight, yPA); ctx.stroke();
+      ctx.fillStyle = '#c4b5fd'; ctx.textAlign = 'left';
+      ctx.fillText(`P_A (${pThresh} dBm) | Margin Δ = ${delta} dB`, gLeft + 6, yPA - 5);
+
+      ctx.strokeStyle = '#f43f5e';
+      ctx.beginPath(); ctx.moveTo(gLeft, yPB); ctx.lineTo(gRight, yPB); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#fda4af'; ctx.fillText(`Min Usable P_B (${pMin} dBm)`, gLeft + 6, yPB + 12);
+
+      ctx.beginPath();
+      for (let x = 0; x <= 100; x += 2) {
+        const px = gLeft + (x / 100) * gW, py = mapY(getBS1dBm(x));
+        x === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+      }
+      ctx.strokeStyle = '#06b6d4'; ctx.lineWidth = 2.5; ctx.stroke();
+
+      ctx.beginPath();
+      for (let x = 0; x <= 100; x += 2) {
+        const px = gLeft + (x / 100) * gW, py = mapY(getBS2dBm(x));
+        x === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+      }
+      ctx.strokeStyle = '#10b981'; ctx.lineWidth = 2.5; ctx.stroke();
+
+      const curX = gLeft + (carPos / 100) * gW;
+      ctx.beginPath(); ctx.moveTo(curX, gTop); ctx.lineTo(curX, gBot);
+      ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.fillStyle = '#06b6d4'; ctx.beginPath(); ctx.arc(curX, mapY(p1), 5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#10b981'; ctx.beginPath(); ctx.arc(curX, mapY(p2), 5, 0, Math.PI * 2); ctx.fill();
+    }
+
+    function stepHoAnim() {
+      if (!hoPlaying) return;
+      carPos += 0.35 * hoSpeed;
+      if (carPos >= 100) { carPos = 100; hoPlaying = false; document.getElementById('btnHoPlay').textContent = i18n[currentLang].btn_play; }
+      document.getElementById('sliderCarPos').value = carPos;
+      drawHandover();
+      if (hoPlaying) requestAnimationFrame(stepHoAnim);
+    }
+
+    document.getElementById('btnHoPlay').addEventListener('click', (e) => {
+      if (carPos >= 100) carPos = 0;
+      hoPlaying = !hoPlaying;
+      e.target.textContent = hoPlaying ? i18n[currentLang].btn_pause : i18n[currentLang].btn_play;
+      if (hoPlaying) stepHoAnim();
+    });
+    document.getElementById('btnHoSpeed').addEventListener('click', (e) => {
+      hoSpeed = hoSpeed === 1 ? 2 : 1;
+      e.target.textContent = `${hoSpeed}x`;
+    });
+    document.getElementById('btnHoReset').addEventListener('click', () => {
+      hoPlaying = false; carPos = 15;
+      document.getElementById('sliderCarPos').value = carPos;
+      document.getElementById('btnHoPlay').textContent = i18n[currentLang].btn_play;
+      drawHandover();
+    });
+    document.getElementById('sliderCarPos').addEventListener('input', (e) => { carPos = parseFloat(e.target.value); drawHandover(); });
+    document.getElementById('btnHardHo').addEventListener('click', (e) => {
+      hoType = 'hard'; e.target.classList.add('bg-cyan-500/25', 'text-cyan-300');
+      document.getElementById('btnSoftHo').classList.remove('bg-violet-500/25', 'text-violet-300'); drawHandover();
+    });
+    document.getElementById('btnSoftHo').addEventListener('click', (e) => {
+      hoType = 'soft'; e.target.classList.add('bg-violet-500/25', 'text-violet-300');
+      document.getElementById('btnHardHo').classList.remove('bg-cyan-500/25', 'text-cyan-300'); drawHandover();
+    });
+    document.getElementById('btnProperHo').addEventListener('click', (e) => {
+      hoScenario = 'proper'; e.target.classList.add('bg-emerald-500/25', 'text-emerald-300');
+      document.getElementById('btnDropHo').classList.remove('bg-rose-500/25', 'text-rose-300'); drawHandover();
+    });
+    document.getElementById('btnDropHo').addEventListener('click', (e) => {
+      hoScenario = 'drop'; e.target.classList.add('bg-rose-500/25', 'text-rose-300');
+      document.getElementById('btnProperHo').classList.remove('bg-emerald-500/25', 'text-emerald-300'); drawHandover();
+    });
+
+    // =========================================================================
+    // 6. TAB 4: PABX & MOBILE CORE SWITCHING
+    // =========================================================================
+    document.getElementById('btnSubPabx').addEventListener('click', (e) => {
+      document.getElementById('subPabxView').classList.remove('hidden');
+      document.getElementById('subGsmView').classList.add('hidden');
+      e.target.classList.add('bg-cyan-500/20', 'text-cyan-300', 'border', 'border-cyan-400/40');
+      document.getElementById('btnSubGsm').classList.remove('bg-cyan-500/20', 'text-cyan-300', 'border', 'border-cyan-400/40');
+    });
+    document.getElementById('btnSubGsm').addEventListener('click', (e) => {
+      document.getElementById('subPabxView').classList.add('hidden');
+      document.getElementById('subGsmView').classList.remove('hidden');
+      e.target.classList.add('bg-cyan-500/20', 'text-cyan-300', 'border', 'border-cyan-400/40');
+      document.getElementById('btnSubPabx').classList.remove('bg-cyan-500/20', 'text-cyan-300', 'border', 'border-cyan-400/40');
+    });
+
+    function resetPabxWires() {
+      ['wire101','wire102','wire103','wire104','wireTrunk1','wireExternal'].forEach(id => {
+        const el = document.getElementById(id);
+        el.setAttribute('stroke', '#475569');
+        el.classList.remove('flow-line-fast');
+      });
+      document.getElementById('ivrKeypad').classList.add('hidden');
+    }
+
+    function renderPabxDefault() {
+      document.getElementById('pabxNarration').textContent = currentLang === 'bn'
+        ? 'উপরের যেকোনো একটি বাটনে ক্লিক করে PABX কল সুইচিং সিমুলেট করুন।'
+        : 'Click any scenario button above to simulate PABX call switching.';
+      document.getElementById('pabxHighlights').innerHTML = currentLang === 'bn'
+        ? '<div>• <strong>FXS / Extensions:</strong> অফিসের ভেতরের ডেস্ক ফোনগুলো।</div><div>• <strong>Trunk / SIP Lines:</strong> বাইরের PSTN বা মোবাইল নেটওয়ার্কের লাইন।</div><div>• <strong>IVR Auto-Attendant:</strong> স্বয়ংক্রিয় ভয়েস মেনু দিয়ে কল রাউটিং।</div>'
+        : '<div>• <strong>FXS / Extensions:</strong> Internal office desk phones.</div><div>• <strong>Trunk / SIP Lines:</strong> Shared external lines to PSTN/Mobile networks.</div><div>• <strong>IVR Auto-Attendant:</strong> Automated menu routing incoming callers.</div>';
+    }
+
+    document.getElementById('btnPabxInternal').addEventListener('click', () => {
+      resetPabxWires();
+      ['wire101','wire104'].forEach(id => { document.getElementById(id).setAttribute('stroke', '#10b981'); document.getElementById(id).classList.add('flow-line-fast'); });
+      document.getElementById('pabxNarration').innerHTML = currentLang === 'bn'
+        ? '✅ <strong>ইন্টারনাল কল (Ext 101 → Ext 104):</strong> কলটি PABX-এর ভেতরেই সুইচ হয়েছে — কোনো বাইরের ট্রাংক লাইন লাগেনি (খরচ ০ টাকা)!'
+        : '✅ <strong>Internal Call (Ext 101 → Ext 104):</strong> Switched locally inside PABX with zero external trunk usage (free call)!';
+    });
+
+    document.getElementById('btnPabxOutgoing').addEventListener('click', () => {
+      resetPabxWires();
+      ['wire102','wireTrunk1','wireExternal'].forEach(id => { document.getElementById(id).setAttribute('stroke', '#06b6d4'); document.getElementById(id).classList.add('flow-line-fast'); });
+      document.getElementById('pabxNarration').innerHTML = currentLang === 'bn'
+        ? '📞 <strong>আউটগোয়িং কল (Ext 102 → বাইরে):</strong> "9" ডায়াল করায় PABX একটি ফাঁকা Trunk/SIP লাইন নিয়ে PSTN দিয়ে বাইরের ফোনে সংযোগ দিয়েছে।'
+        : '📞 <strong>Outgoing Trunk Call (Ext 102):</strong> Dialing "9" grabs a free external Trunk/SIP line and routes the call out via PSTN.';
+    });
+
+    document.getElementById('btnPabxIncoming').addEventListener('click', () => {
+      resetPabxWires();
+      ['wireExternal','wireTrunk1'].forEach(id => { document.getElementById(id).setAttribute('stroke', '#f59e0b'); document.getElementById(id).classList.add('flow-line-fast'); });
+      document.getElementById('ivrKeypad').classList.remove('hidden');
+      document.getElementById('pabxNarration').innerHTML = currentLang === 'bn'
+        ? '🤖 <strong>ইনকামিং কল + IVR:</strong> বাইরের কল রিসিভ করে IVR স্বাগত জানিয়েছে। নিচের কিপ্যাডে 1, 2 বা 3 চেপে কলটি রাউট করুন!'
+        : '🤖 <strong>Incoming Call + IVR:</strong> Auto-Attendant answered the outside caller. Press 1, 2, or 3 on the IVR keypad to route live!';
+    });
+
+    document.querySelectorAll('.ivr-key').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const ext = btn.dataset.ivr;
+        ['wire101','wire102','wire103','wire104'].forEach(id => { document.getElementById(id).setAttribute('stroke', '#475569'); document.getElementById(id).classList.remove('flow-line-fast'); });
+        document.getElementById(`wire${ext}`).setAttribute('stroke', '#10b981');
+        document.getElementById(`wire${ext}`).classList.add('flow-line-fast');
+        document.getElementById('pabxNarration').innerHTML = currentLang === 'bn'
+          ? `✅ <strong>IVR রাউটিং সফল:</strong> বাইরের কলারকে সরাসরি <strong>Ext ${ext}</strong>-এ সংযুক্ত করা হয়েছে!`
+          : `✅ <strong>IVR Routed:</strong> External caller is now connected directly to <strong>Ext ${ext}</strong>!`;
+      });
+    });
+
+    document.getElementById('btnPabxTransfer').addEventListener('click', () => {
+      resetPabxWires();
+      ['wireExternal','wireTrunk1','wire103'].forEach(id => { document.getElementById(id).setAttribute('stroke', '#8b5cf6'); document.getElementById(id).classList.add('flow-line-fast'); });
+      document.getElementById('pabxNarration').innerHTML = currentLang === 'bn'
+        ? '↪️ <strong>কল হোল্ড ও ট্রান্সফার:</strong> Ext 101-এ থাকা বাইরের কলটি হোল্ড করে কল না কেটেই <strong>Ext 103 (Support)</strong>-এ ট্রান্সফার করা হয়েছে!'
+        : '↪️ <strong>Call Hold &amp; Transfer:</strong> Active external call on Ext 101 was placed on hold and seamlessly transferred to <strong>Ext 103 (Support)</strong>!';
+    });
+
+    // GSM Core Architecture
+    let activeGsmBlock = 'ms';
+    const gsmData = {
+      ms: { bn: '<strong>MS + SIM:</strong> ব্যবহারকারীর মোবাইল ফোন (IMEI) এবং সিম কার্ড (IMSI ও সিকিউরিটি কী)। এটি আশেপাশের টাওয়ারের সিগন্যাল মনিটর করে।', en: '<strong>MS + SIM:</strong> User’s handset (IMEI) and SIM card (IMSI & security keys). Monitors nearby cell signal quality.' },
+      bts: { bn: '<strong>BTS (Base Transceiver Station):</strong> মোবাইল টাওয়ারের রেডিও ইউনিট যা বাতাসের মাধ্যমে মোবাইলের সাথে সংযোগ রক্ষা করে।', en: '<strong>BTS (Base Transceiver Station):</strong> The cell tower radio equipment handling wireless communication with phones.' },
+      bsc: { bn: '<strong>BSC (Base Station Controller):</strong> একাধিক BTS নিয়ন্ত্রণ করে, ফ্রিকোয়েন্সি ও টাইম স্লট বরাদ্দ দেয় এবং লোকাল হ্যান্ডওভার পরিচালনা করে।', en: '<strong>BSC (Base Station Controller):</strong> Manages multiple BTS towers, allocates radio channels, and executes local handovers.' },
+      msc: { bn: '<strong>MSC (Mobile Switching Center):</strong> নেটওয়ার্কের মূল মস্তিষ্ক। কল সেটআপ, রাউটিং, বিলিং এবং PSTN গেটওয়ে হিসেবে কাজ করে।', en: '<strong>MSC (Mobile Switching Center):</strong> The heart of the network—handles call setup, routing, billing, and PSTN interconnection.' },
+      hlr: { bn: '<strong>HLR (Home Location Register):</strong> স্থায়ী ডেটাবেস যেখানে গ্রাহকের নম্বর, সার্ভিস প্ল্যান এবং বর্তমান অবস্থান সংরক্ষিত থাকে।', en: '<strong>HLR (Home Location Register):</strong> Permanent database storing subscriber profiles, plans, and current MSC location.' },
+      vlr: { bn: '<strong>VLR (Visitor Location Register):</strong> অস্থায়ী ডেটাবেস যা রোমিং অবস্থায় আসা গ্রাহকদের তথ্য সংরক্ষণ করে দ্রুত কল সংযোগ দেয়।', en: '<strong>VLR (Visitor Location Register):</strong> Temporary database caching roaming subscriber info to speed up call routing.' },
+      auc: { bn: '<strong>AuC &amp; EIR:</strong> AuC নিরাপত্তা কী দিয়ে কল এনক্রিপ্ট করে এবং EIR ফোনের IMEI নম্বর যাচাই করে চুরি হওয়া ফোন ব্লক করে।', en: '<strong>AuC &amp; EIR:</strong> AuC authenticates & encrypts air-interface calls; EIR tracks IMEI numbers (White/Gray/Black lists).' },
+      oss: { bn: '<strong>OSS &amp; PSTN:</strong> OSS পুরো নেটওয়ার্কের পারফরম্যান্স মনিটর করে এবং PSTN ল্যান্ডলাইন ও অন্যান্য নেটওয়ার্কের সাথে কল যুক্ত করে।', en: '<strong>OSS &amp; PSTN:</strong> OSS monitors and maintains network health; PSTN bridges mobile calls to landlines and global networks.' }
+    };
+    function selectGsmBlock(key) {
+      activeGsmBlock = key;
+      document.querySelectorAll('.gsm-block-btn').forEach(b => { b.classList.remove('bg-cyan-500/20', 'border-cyan-400'); b.classList.add('bg-slate-800/80', 'border-slate-700'); });
+      const active = document.querySelector(`.gsm-block-btn[data-gsm="${key}"]`);
+      if (active) { active.classList.add('bg-cyan-500/20', 'border-cyan-400'); active.classList.remove('bg-slate-800/80', 'border-slate-700'); }
+      document.getElementById('gsmBlockDetail').innerHTML = gsmData[key][currentLang];
+    }
+    document.querySelectorAll('.gsm-block-btn').forEach(b => b.addEventListener('click', () => selectGsmBlock(b.dataset.gsm)));
+
+    function renderRoamDefault() {
+      document.getElementById('roamSteps').innerHTML = `<div class="p-2.5 rounded-lg bg-slate-900/80 border border-slate-800 text-slate-400">${currentLang === 'bn' ? 'নিচের বাটনে ক্লিক করে রোমিং কল রাউটিং দেখুন।' : 'Click the button below to animate roaming call routing.'}</div>`;
+    }
+    document.getElementById('btnSimRoam').addEventListener('click', () => {
+      const steps = currentLang === 'bn' ? [
+        '1. কলার ডায়াল করেন → কল রিকোয়েস্ট কলারের Home MSC-তে যায়।',
+        '2. Home MSC কলটি প্রাপকের Home MSC-তে ফরওয়ার্ড করে।',
+        '3. প্রাপকের HLR চেক করে দেখা যায় প্রাপক Foreign MSC-তে রোমিং-এ আছেন।',
+        '4. HLR-VLR পয়েন্টার দিয়ে কলটি Foreign MSC-তে পাঠানো হয়।',
+        '5. Foreign MSC প্রাপকের টাওয়ারে Paging করে → ফোন রিং হয় (< 3 sec)!'
+      ] : [
+        '1. Caller dials → Request arrives at Caller’s Home MSC.',
+        '2. Caller’s Home MSC forwards request to Receiver’s Home MSC.',
+        '3. Receiver’s HLR shows subscriber is roaming in a Foreign MSC.',
+        '4. Call is routed via HLR–VLR pointers to the Foreign MSC.',
+        '5. Foreign MSC pages Receiver’s Cell Tower → Phone rings (< 3 sec)!'
+      ];
+      const box = document.getElementById('roamSteps');
+      box.innerHTML = '';
+      steps.forEach((txt, i) => {
+        setTimeout(() => {
+          const d = document.createElement('div');
+          d.className = 'p-2 rounded-lg bg-emerald-950/50 border border-emerald-500/40 text-emerald-200';
+          d.textContent = txt;
+          box.appendChild(d);
+        }, i * 550);
+      });
+    });
+
+    // =========================================================================
+    // 7. TAB 5: 1G–5G & SIGNAL FADING
+    // =========================================================================
+    let activeGen = '4G';
+    const genInfo = {
+      '1G': { year: '1979–84', speed: '2.4 kbps', tech: 'AMPS / Analog', sw: 'Circuit', bn: 'প্রথম প্রজন্মের অ্যানালগ ভয়েস কলিং। কোনো SMS বা ইন্টারনেট ছিল না।', en: 'First-generation analog voice calling. No SMS, no data, limited security.' },
+      '2G': { year: '1991', speed: '64–384 kbps', tech: 'GSM / EDGE', sw: 'Circuit + Packet', bn: 'ডিজিটাল নেটওয়ার্ক, SIM কার্ড, SMS এবং আন্তর্জাতিক রোমিং চালু হয়।', en: 'Shift to digital voice, SIM cards, SMS texting, encryption, and global roaming.' },
+      '3G': { year: '2001', speed: '2–21.6 Mbps', tech: 'UMTS / HSPA+', sw: 'Packet Data', bn: 'স্মার্টফোন, মোবাইল ব্রডব্যান্ড ও ভিডিও কলিংয়ের সূচনা।', en: 'Enabled smartphones, mobile web browsing, video calls, and mobile TV.' },
+      '4G': { year: '2009–10', speed: '100 Mbps–1 Gbps', tech: 'LTE / OFDM / MIMO', sw: 'All-IP Packet', bn: 'সম্পূর্ণ IP-ভিত্তিক নেটওয়ার্ক, HD স্ট্রিমিং, VoLTE এবং কম ল্যাটেন্সি।', en: 'All-IP broadband with OFDM & MIMO for HD streaming, VoLTE, and low latency.' },
+      '5G': { year: '2020+', speed: '1–20 Gbps', tech: '5G NR / Massive MIMO', sw: 'All-IP / Cloud', bn: 'অতি দ্রুত গতি, আল্ট্রা-লো ল্যাটেন্সি, IoT ও স্মার্ট সিটির জন্য তৈরি।', en: 'Multi-Gbps speeds, ultra-low latency, massive IoT, and smart cities.' }
+    };
+    function selectGen(g) {
+      activeGen = g;
+      document.querySelectorAll('.gen-btn').forEach(b => { b.classList.remove('active', 'bg-cyan-500/25', 'text-cyan-300', 'border-cyan-400'); b.classList.add('bg-slate-800', 'text-slate-300', 'border-slate-700'); });
+      const active = document.querySelector(`.gen-btn[data-gen="${g}"]`);
+      if (active) { active.classList.add('active', 'bg-cyan-500/25', 'text-cyan-300', 'border-cyan-400'); active.classList.remove('bg-slate-800', 'text-slate-300', 'border-slate-700'); }
+      const d = genInfo[g];
+      const lbls = currentLang === 'bn' ? ['প্রযুক্তি', 'সর্বোচ্চ গতি', 'সুইচিং', 'যুগ'] : ['Core Tech', 'Peak Speed', 'Switching', 'Launch Era'];
+      document.getElementById('genDetailCard').innerHTML = `
+        <div><div class="text-xs text-slate-400">${lbls[0]}</div><div class="font-mono text-sm font-bold text-cyan-400 mt-1">${d.tech}</div></div>
+        <div><div class="text-xs text-slate-400">${lbls[1]}</div><div class="font-mono text-sm font-bold text-amber-400 mt-1">${d.speed}</div></div>
+        <div><div class="text-xs text-slate-400">${lbls[2]}</div><div class="font-mono text-sm font-bold text-violet-400 mt-1">${d.sw}</div></div>
+        <div><div class="text-xs text-slate-400">${lbls[3]}</div><div class="font-mono text-sm font-bold text-emerald-400 mt-1">${d.year}</div></div>
+        <div class="md:col-span-4 text-sm text-slate-300 pt-2 border-t border-slate-800">${d[currentLang]}</div>
+      `;
+    }
+    document.querySelectorAll('.gen-btn').forEach(b => b.addEventListener('click', () => selectGen(b.dataset.gen)));
+
+    // Fading & Path Loss Visualizer
+    let fadingMode = 'rician', fadeDist = 2.0, fadeFreq = 900, fadePhase = 0, fadeRunning = false;
+
+    function updatePathLoss() {
+      // FSPL(dB) = 20*log10(d_km) + 20*log10(f_MHz) + 32.44
+      const fspl = 20 * Math.log10(fadeDist) + 20 * Math.log10(fadeFreq) + 32.44;
+      document.getElementById('valFadeDist').textContent = `${fadeDist.toFixed(1)} km`;
+      document.getElementById('outPathLoss').textContent = `${fspl.toFixed(1)} dB`;
+    }
+    document.getElementById('sliderFadeDist').addEventListener('input', (e) => { fadeDist = parseFloat(e.target.value); updatePathLoss(); });
+    document.querySelectorAll('.freq-btn').forEach(b => {
+      b.addEventListener('click', () => {
+        fadeFreq = parseInt(b.dataset.freq, 10);
+        document.querySelectorAll('.freq-btn').forEach(x => { x.classList.remove('active', 'bg-cyan-500/25', 'text-cyan-300', 'border-cyan-400'); x.classList.add('bg-slate-800', 'text-slate-300', 'border-slate-700'); });
+        b.classList.add('active', 'bg-cyan-500/25', 'text-cyan-300', 'border-cyan-400'); b.classList.remove('bg-slate-800', 'text-slate-300', 'border-slate-700');
+        updatePathLoss();
+      });
+    });
+    document.getElementById('btnFadeRician').addEventListener('click', (e) => {
+      fadingMode = 'rician'; e.target.classList.add('bg-emerald-500/25', 'text-emerald-300');
+      document.getElementById('btnFadeRayleigh').classList.remove('bg-rose-500/25', 'text-rose-300');
+    });
+    document.getElementById('btnFadeRayleigh').addEventListener('click', (e) => {
+      fadingMode = 'rayleigh'; e.target.classList.add('bg-rose-500/25', 'text-rose-300');
+      document.getElementById('btnFadeRician').classList.remove('bg-emerald-500/25', 'text-emerald-300');
+    });
+
+    function drawFadingFrame() {
+      const canvas = document.getElementById('fadingCanvas');
+      if (canvas && canvas.parentElement) {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        if (rect.width > 0) {
+          const dpr = window.devicePixelRatio || 1;
+          if (canvas.width !== Math.floor(rect.width * dpr)) { canvas.width = rect.width * dpr; canvas.height = rect.height * dpr; }
+          const ctx = canvas.getContext('2d');
+          ctx.save(); ctx.scale(dpr, dpr);
+          const W = rect.width, H = rect.height;
+          ctx.clearRect(0, 0, W, H);
+
+          const txX = 48, txY = H * 0.5, rxX = W * 0.52, rxY = H * 0.5;
+          ctx.fillStyle = '#06b6d4'; ctx.fillRect(txX - 6, txY - 24, 12, 48);
+          ctx.font = 'bold 11px "JetBrains Mono"'; ctx.textAlign = 'center'; ctx.fillText('Tx', txX, txY + 38);
+          ctx.fillStyle = '#10b981'; ctx.fillRect(rxX - 6, rxY - 18, 12, 36); ctx.fillText('Rx', rxX, rxY + 32);
+
+          if (fadingMode === 'rician') {
+            ctx.beginPath(); ctx.moveTo(txX + 6, txY); ctx.lineTo(rxX - 6, rxY);
+            ctx.strokeStyle = '#10b981'; ctx.lineWidth = 3; ctx.setLineDash([8, 6]); ctx.lineDashOffset = -fadePhase * 2; ctx.stroke(); ctx.setLineDash([]);
+            ctx.fillStyle = '#34d399'; ctx.fillText('Direct Line-of-Sight (Rician)', (txX + rxX) / 2, txY - 12);
+          } else {
+            ctx.fillStyle = '#1e293b'; ctx.strokeStyle = '#475569'; ctx.lineWidth = 1.5;
+            ctx.fillRect((txX + rxX) / 2 - 20, txY - 34, 40, 72); ctx.strokeRect((txX + rxX) / 2 - 20, txY - 34, 40, 72);
+            ctx.fillStyle = '#94a3b8'; ctx.fillText('Building', (txX + rxX) / 2, txY + 50);
+
+            ctx.beginPath(); ctx.moveTo(txX + 6, txY); ctx.lineTo((txX + rxX) / 2, 22); ctx.lineTo(rxX - 6, rxY);
+            ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2; ctx.setLineDash([6, 5]); ctx.lineDashOffset = -fadePhase * 2; ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(txX + 6, txY); ctx.lineTo((txX + rxX) / 2, H - 22); ctx.lineTo(rxX - 6, rxY);
+            ctx.strokeStyle = '#f43f5e'; ctx.lineDashOffset = -fadePhase * 1.5; ctx.stroke(); ctx.setLineDash([]);
+            ctx.fillStyle = '#fbbf24'; ctx.fillText('Multipath Reflection & Diffraction', (txX + rxX) / 2, 14);
+          }
+
+          // Waveform Box
+          const gX = W * 0.60, gW = W * 0.36, gY = 34, gH = H - 62;
+          ctx.strokeStyle = '#334155'; ctx.lineWidth = 1; ctx.strokeRect(gX, gY, gW, gH);
+          ctx.fillStyle = '#cbd5e1'; ctx.textAlign = 'left';
+          ctx.fillText(fadingMode === 'rician' ? 'Signal Envelope (Stable)' : 'Signal Envelope (Deep Fades)', gX + 6, gY - 8);
+
+          const atten = (fadeDist / 10) * 0.35;
+          ctx.beginPath();
+          for (let i = 0; i <= gW; i += 2) {
+            const t = (i + fadePhase * 2) * (0.04 + fadeFreq / 40000);
+            const amp = fadingMode === 'rician'
+              ? (0.25 + atten) * gH + Math.sin(t) * 7 + Math.cos(t * 2) * 3
+              : (0.40 + atten) * gH + Math.sin(t) * 24 + Math.sin(t * 2.7) * 16 + Math.cos(t * 4.1) * 9;
+            const py = Math.max(gY + 6, Math.min(gY + gH - 6, gY + amp));
+            i === 0 ? ctx.moveTo(gX + i, py) : ctx.lineTo(gX + i, py);
+          }
+          ctx.strokeStyle = fadingMode === 'rician' ? '#10b981' : '#f43f5e';
+          ctx.lineWidth = 2; ctx.stroke();
+          ctx.restore();
+        }
+      }
+      fadePhase += 0.5;
+      requestAnimationFrame(drawFadingFrame);
+    }
+    function initFadingCanvas() { if (!fadeRunning) { fadeRunning = true; drawFadingFrame(); } }
+
+    // Initial boot //thmahir(edu-mw)
+    updatePathLoss();
+    applyLanguage('bn');
+    window.addEventListener('resize', () => { drawHexGrid(); drawSplitCanvas(); drawSectorCanvas(); drawHandover(); });
+  </script>
+  
+</body>
+</html>
